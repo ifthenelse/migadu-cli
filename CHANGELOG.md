@@ -6,6 +6,10 @@ User-visible and operationally material changes. Release notes with every commit
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-11-29
+### Changed
+- Project site: quickstart and FAQ describe `migadu login` and `migadu web-login` (no environment variables), with the current limits.
+
 ## [0.6.0] - 2026-11-29
 ### Added
 - `migadu web-login`: opens the system default browser (Chrome, Chromium, Edge, Brave, Firefox or Safari; `--browser chrome|firefox|safari|auto` overrides) with a dedicated profile, lets you sign in to admin.migadu.com there, reads only that site's session cookie, stores it owner-only and closes the browser. Chromium uses a loopback DevTools port, Firefox WebDriver BiDi, Safari `safaridriver` (needs `safaridriver --enable` and Develop > Allow Remote Automation once; clean profile, so you sign in each time). If the default is unsupported or unusable it tries the other installed browsers, then prints manual steps and accepts the cookie at a hidden prompt.
@@ -76,7 +80,11 @@ First published release (Node.js; versions before it were never tagged).
 - `migadu catchall`, `migadu spam` and `migadu bcc`, driven through the admin panel's forms.
 - Releases are tagged, built and published automatically when the version changes on `main`.
 
-[Unreleased]: https://github.com/ifthenelse/migadu-cli/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/ifthenelse/migadu-cli/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/ifthenelse/migadu-cli/compare/v0.4.4...v0.5.0
+[0.4.4]: https://github.com/ifthenelse/migadu-cli/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/ifthenelse/migadu-cli/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/ifthenelse/migadu-cli/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/ifthenelse/migadu-cli/compare/v0.4.0...v0.4.1
