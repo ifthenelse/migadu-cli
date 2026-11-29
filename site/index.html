@@ -25,23 +25,23 @@ a{color:var(--acc)}h2{font-size:20px;margin:32px 0 4px}p.m{color:var(--mut)}
 </style></head><body><canvas id="ascii" aria-hidden="true"></canvas><main>
 <picture><source media="(prefers-color-scheme: dark)" srcset="logo-dark.svg"><img src="logo.svg" alt="migadu-cli logo"></picture>
 <h1>migadu-cli</h1>
-<p class="m">An unofficial command line for Migadu: domains, mailboxes, aliases, identities, forwardings and rewrites from the terminal. API keys come from your password manager.</p>
+<p class="m">An unofficial command line for Migadu: domains, mailboxes, aliases, identities, forwardings and rewrites from the terminal. Sign in once with <code>migadu login</code>; no environment variables needed.</p>
 <p class="m">Download a ready-made binary for macOS, Linux or Windows from the <a href="https://github.com/ifthenelse/migadu-cli/releases/latest">latest release</a>, or build it with Rust:</p>
-<pre>cargo install --git https://github.com/ifthenelse/migadu-cli
-migadu mailboxes list -d example.org</pre>
-<pre>export MIGADU_EMAIL=you@example.org
-export MIGADU_API_KEY_REF="op://Private/Migadu/credential"
-migadu tier
+<pre>cargo install --git https://github.com/ifthenelse/migadu-cli</pre>
+<pre>migadu login
+migadu domains list
 migadu mailboxes create -d example.org -f local_part=alice -f name=Alice -f password=&lt;secret&gt;</pre>
-<p>Works with 1Password, Bitwarden, pass, KeePassXC, macOS Keychain and Linux Secret Service.</p>
+<p><code>migadu login</code> asks for your email and API key (hidden), checks them and saves them in the OS keychain, or in a file only you can read if there is none. Environment variables and references to 1Password, Bitwarden, pass or KeePassXC still work.</p>
 <h2>How do I create a Migadu mailbox from the command line?</h2>
-<p>Export <code>MIGADU_EMAIL</code> and <code>MIGADU_API_KEY</code> (or <code>MIGADU_API_KEY_REF</code>), then run <code>migadu mailboxes create -d example.org -f local_part=alice -f name=Alice -f password=&lt;secret&gt;</code>. Migadu's API needs a plan that includes it (not Micro).</p>
+<p>Run <code>migadu login</code> once, then <code>migadu mailboxes create -d example.org -f local_part=alice -f name=Alice -f password=&lt;secret&gt;</code>. Migadu's API needs a plan that includes it (not Micro).</p>
 <h2>Where does the API key live?</h2>
-<p>In your password manager. <code>op://</code>, <code>bw:</code>, <code>pass:</code>, <code>keepassxc:</code> and <code>keychain:</code> references are resolved by running that tool without a shell. Nothing is stored.</p>
+<p><code>migadu login</code> stores it in the OS keychain (macOS, Linux with secret-tool) or, if there is none, in a config file only you can read; Windows uses the file. Or save a reference to 1Password, Bitwarden, pass or KeePassXC with <code>--ref</code>: the CLI runs that tool without a shell. <code>migadu logout</code> removes it.</p>
+<h2>How do I use the panel features (plan, catchall, spam, Bcc)?</h2>
+<p>Run <code>migadu web-login</code>. It opens a separate browser window (Chrome, Edge, Brave, Firefox or Safari; your own profile is never read), you sign in there, and it keeps only the admin.migadu.com session cookie in a file only you can read, then closes the window. Safari needs <code>safaridriver --enable</code> once. Without a supported browser you can paste the cookie at the prompt.</p>
 <h2>Does it work on my system?</h2>
 <p>There is one native binary for macOS (Arm and Intel), Linux (x64 and Arm) and Windows, with checksums on each <a href="https://github.com/ifthenelse/migadu-cli/releases/latest">release</a>.</p>
 <h2>What can it not do?</h2>
-<p>Domain aliases are not implemented. Plan, catchall, spam and Bcc settings use your admin-panel session cookie and may break when Migadu changes the page. It is unofficial and not affiliated with Migadu.</p>
+<p>Domain aliases are not implemented. Plan, catchall, spam and Bcc settings use your admin-panel session cookie and may break when Migadu changes the page; the stored cookie is a plain file, and the browser sign-in helper is new and lightly tested. It is unofficial and not affiliated with Migadu.</p>
 <h2>How is it different from the Terraform provider, the MCP server or migaman?</h2>
 <p>Terraform declares state, the MCP server is for AI assistants, and migaman manages aliases only. This is a terminal tool for the other mailbox, forwarding, rewrite and domain tasks.</p>
 <p><a href="https://github.com/ifthenelse/migadu-cli">Source, docs and issues on GitHub</a></p>
