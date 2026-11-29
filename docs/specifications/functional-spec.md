@@ -25,9 +25,14 @@ Errors are one line on stderr, `error: <message>`. Output on stdout is JSON by d
 ## Configuration
 | Variable | Required | Meaning |
 | --- | --- | --- |
-| `MIGADU_EMAIL` | for REST commands | Account email used for Basic auth. |
-| `MIGADU_API_KEY` | one of these two | API key in the environment. |
-| `MIGADU_API_KEY_REF` | one of these two | Password-manager reference for the API key. |
+| `MIGADU_EMAIL` | for REST commands, unless stored by `migadu login` | Account email used for Basic auth. |
+| `MIGADU_API_KEY` | one of these three | API key in the environment. Wins over everything. |
+| `MIGADU_API_KEY_REF` | one of these three | Password-manager reference for the API key. Wins over the stored credential. |
+| `MIGADU_CONFIG_DIR` | no | Directory of the config written by `login`. Default: `$XDG_CONFIG_HOME/migadu` or `~/.config/migadu`, `~/Library/Application Support/migadu`, `%APPDATA%\migadu`. |
+
+`migadu login [--email e] [--with-key | --ref r] [--no-keychain] [-d domain]` verifies the credentials with `GET /domains`
+and stores them (OS keychain via stdin, else `config.json` mode 0600). `migadu whoami` prints the email and the credential
+source, never the key. `migadu logout` removes the keychain entry and the config. Neither needs the other credentials set.
 | `MIGADU_DOMAIN` | no | Default domain for `-d`. |
 | `MIGADU_WEB_COOKIE` | for panel commands | The `Cookie` header from a signed-in admin.migadu.com session. |
 | `MIGADU_WEB_COOKIE_REF` | alternative | Password-manager reference for that cookie. |

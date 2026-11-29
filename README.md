@@ -70,14 +70,13 @@ From source, with [Rust](https://rustup.rs) 1.85 or newer: `cargo install --git 
 You need a [Migadu API key](https://admin.migadu.com/account/api/keys) (the API is not available on the Micro plan).
 
 ```sh
-export MIGADU_EMAIL=<your-admin-email>
-export MIGADU_API_KEY=<your-api-key>
+migadu login          # asks for your email and API key (hidden), checks them, saves them
 migadu domains list
 ```
 
-You should see the JSON list of domains on your account. To keep the key out of your shell history and dotfiles, point
-`MIGADU_API_KEY_REF` at your password manager instead, for example `op://Private/Migadu/credential`
-(see [Password managers](#password-managers)).
+You should see the JSON list of domains on your account. No environment variables are needed: `login` stores the key in
+the OS keychain (macOS, Linux with `secret-tool`) or, when there is none, in an owner-only config file. See
+[Login and stored credentials](#login-and-stored-credentials). Environment variables still work and take precedence.
 
 ## Usage
 
@@ -115,9 +114,32 @@ migadu api GET /domains/example.org/rewrites -o table
 
 Run `migadu --help` for every resource and action. Bodies can also come from `--json '{...}'`, `--json @file.json` or `--json -` (stdin).
 
+## Login and stored credentials
+
+| Command | What it does |
+| --- | --- |
+| `migadu login` | Prompts for email and API key (hidden), verifies them with `GET /domains`, then stores them. Nothing is saved if Migadu rejects them. |
+| `migadu login --email me@example.org --with-key < keyfile` | Non-interactive: the key is read from stdin, never from an argument. |
+| `migadu login --ref 'op://Private/Migadu/credential'` | Stores a password-manager reference instead of the key (`op://`, `bw:`, `pass:`, `keepassxc:`, `keychain:`). |
+| `migadu login -d example.org` | Also stores a default domain (`MIGADU_DOMAIN` and `-d` override it). |
+| `migadu whoami` | Shows the email and where the credential comes from. Never the key. |
+| `migadu logout` | Deletes the stored credential and config file. |
+
+Where the key is kept: the macOS Keychain (`security`) or the Linux Secret Service (`secret-tool`); the secret is passed on
+the command's standard input, never in its arguments. If neither exists (or `--no-keychain`), it goes in `config.json`
+with owner-only permissions (0600, directory 0700). On Windows there is no keychain integration: the file is used and its
+access list is restricted to your user on a best-effort basis (`icacls`); `login` tells you if that failed. Prefer
+`--ref` there. Without a terminal the prompt cannot hide input, so it warns; use `--with-key`.
+
+Config directory: `$XDG_CONFIG_HOME/migadu` or `~/.config/migadu` (Linux), `~/Library/Application Support/migadu` (macOS),
+`%APPDATA%\migadu` (Windows); `MIGADU_CONFIG_DIR` overrides it.
+
+Order of precedence: `MIGADU_API_KEY`, `MIGADU_API_KEY_REF`, then the stored credential. A stored credential is used only
+for its own email (a different `MIGADU_EMAIL` ignores it).
+
 ## Password managers
 
-Set `MIGADU_API_KEY_REF` instead of `MIGADU_API_KEY`:
+Set `MIGADU_API_KEY_REF` (or `migadu login --ref`) instead of `MIGADU_API_KEY`:
 
 | Manager | Reference | Runs |
 | --- | --- | --- |
@@ -134,9 +156,10 @@ Windows Credential Manager has no built-in read CLI, so on Windows use 1Password
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `MIGADU_EMAIL` | none, required | Admin email that owns the API key |
+| `MIGADU_EMAIL` | stored by `migadu login` | Admin email that owns the API key |
 | `MIGADU_API_KEY` | none | API key in plain form |
-| `MIGADU_API_KEY_REF` | none | Password-manager reference, used when `MIGADU_API_KEY` is unset |
+| `MIGADU_API_KEY_REF` | none | Password-manager reference, used when `MIGADU_API_KEY` is unset; both win over the stored credential |
+| `MIGADU_CONFIG_DIR` | per-user default | Where `migadu login` keeps `config.json` |
 | `MIGADU_DOMAIN` | none | Default domain, same as `-d` |
 | `MIGADU_WEB_COOKIE` | none | `Cookie` header copied from a signed-in admin.migadu.com tab; enables the plan lookup and the panel-based commands (`tier`, `catchall`, `spam`, `bcc`) |
 | `MIGADU_WEB_COOKIE_REF` | none | Same, read from a password manager (references as above) |
