@@ -2,7 +2,9 @@
 
 use crate::api::{Client, Result};
 use crate::http::Http;
+use crate::login;
 use crate::secrets::{load_credentials, resolve_secret, Exec};
+use crate::store;
 use crate::web::{js_string, Web};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
@@ -22,6 +24,12 @@ Usage: migadu [options] <resource> <action> [args]
   mailboxes|aliases|rewrites  list|get|create|update|delete [id]
   identities|forwardings      list|get|create|update|delete <mailbox> [id]
   api <METHOD> <path>                      raw call to any Migadu API endpoint
+  login                                    save your email and API key (keychain, else owner-only file)
+      --email <addr>      skip the prompt        --with-key       read the key from stdin (scripts)
+      --ref <reference>   store a password-manager reference instead of the key
+      --no-keychain       use the config file     -d <domain>      default domain
+  logout                                   forget what login saved
+  whoami                                   email and where the credential comes from (never the key)
 
 Options:
   -d, --domain <name>     domain (or MIGADU_DOMAIN)
@@ -33,8 +41,8 @@ Options:
   -V, --version
 
 Plan lookup reads the admin panel with a session cookie: MIGADU_WEB_COOKIE or MIGADU_WEB_COOKIE_REF.
-Credentials: MIGADU_EMAIL plus MIGADU_API_KEY or MIGADU_API_KEY_REF
-  (op://vault/item/field | bw:<item> | pass:<name> | keepassxc:<db>#<entry> | keychain:<service>)
+Credentials, first match wins: MIGADU_EMAIL with MIGADU_API_KEY, then MIGADU_API_KEY_REF, then `migadu login`.
+  References (op://vault/item/field | bw:<item> | pass:<name> | keepassxc:<db>#<entry> | keychain:<service>)
 "#;
 
 /// Everything with a side effect the program needs besides the network and process spawning.
@@ -42,6 +50,8 @@ pub struct Io<'a> {
     pub out: &'a mut dyn FnMut(&str),
     pub err: &'a mut dyn FnMut(&str),
     pub stdin: &'a dyn Fn() -> String,
+    /// Prompt the user (second argument: hide the answer); `None` when there is nobody to ask.
+    pub ask: &'a dyn Fn(&str, bool) -> Option<String>,
 }
 
 #[derive(Default)]
@@ -53,6 +63,10 @@ struct Opts {
     output: String,
     help: bool,
     version: bool,
+    email: Option<String>,
+    reference: Option<String>,
+    with_key: bool,
+    no_keychain: bool,
     pos: Vec<String>,
 }
 
@@ -92,11 +106,17 @@ fn parse_args(args: &[String]) -> std::result::Result<Opts, String> {
                 "field" => o.field.push(take(&mut i, "-f, --field", inline)?),
                 "json" => o.json = Some(take(&mut i, "--json", inline)?),
                 "output" => o.output = take(&mut i, "-o, --output", inline)?,
-                "yes" | "help" | "version" if inline.is_none() => match name {
-                    "yes" => o.yes = true,
-                    "help" => o.help = true,
-                    _ => o.version = true,
-                },
+                "email" => o.email = Some(take(&mut i, "--email", inline)?),
+                "ref" => o.reference = Some(take(&mut i, "--ref", inline)?),
+                "yes" | "help" | "version" | "with-key" | "no-keychain" if inline.is_none() => {
+                    match name {
+                        "yes" => o.yes = true,
+                        "help" => o.help = true,
+                        "with-key" => o.with_key = true,
+                        "no-keychain" => o.no_keychain = true,
+                        _ => o.version = true,
+                    }
+                }
                 _ => return Err(format!("Unknown option '--{name}'")),
             }
         } else {
@@ -370,7 +390,25 @@ pub fn run(
         (io.out)(HELP.trim_end_matches('\n'));
         return if res.is_some() || o.help { 0 } else { 2 };
     }
-    match dispatch(&o, env, http, exec, io.stdin) {
+    let result = match res.as_deref() {
+        Some("login") => login::login(
+            login::Args {
+                email: o.email.clone(),
+                reference: o.reference.clone(),
+                with_key: o.with_key,
+                no_keychain: o.no_keychain,
+                domain: o.domain.clone(),
+            },
+            env,
+            http,
+            exec,
+            io,
+        ),
+        Some("logout") => login::logout(env, exec),
+        Some("whoami") => login::whoami(env, exec),
+        _ => dispatch(&o, env, http, exec, io.stdin),
+    };
+    match result {
         Ok(result) => {
             let text = if o.output == "table" {
                 table(&result)
@@ -429,7 +467,8 @@ fn dispatch(
     let domain = o
         .domain
         .clone()
-        .or_else(|| env.get("MIGADU_DOMAIN").cloned());
+        .or_else(|| env.get("MIGADU_DOMAIN").cloned())
+        .or_else(|| store::read(env).ok().flatten().and_then(|s| s.domain));
     let need_domain = || {
         domain
             .clone()

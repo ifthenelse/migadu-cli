@@ -16,6 +16,7 @@ fn main() {
         out: &mut out,
         err: &mut err,
         stdin: &stdin,
+        ask: &migadu::prompt::ask,
     };
     std::process::exit(migadu::cli::run(
         &argv,

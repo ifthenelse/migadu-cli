@@ -44,7 +44,9 @@ CLI testable without network or processes.
 1. **REST command** (`migadu mailboxes list -d example.org`): resolve credentials, build `GET /domains/example.org/mailboxes`,
    send with `Authorization: Basic base64(email:apikey)`, print the JSON (or a table).
 2. **Credential lookup:** `MIGADU_API_KEY` wins. Otherwise `MIGADU_API_KEY_REF` is resolved by spawning the vendor CLI;
-   the first line of stdout is the secret. Nothing is written to disk.
+   the first line of stdout is the secret. Otherwise the credential saved by `migadu login` (`store.rs`, `login.rs`):
+   a reference, the OS keychain (`security`/`secret-tool`, secret on stdin) or `config.json` with mode 0600. Only `login`
+   writes to disk; `prompt.rs` is the terminal prompt (hidden via `stty`, or the console mode on Windows) wired in by `main`.
 3. **Panel read or write** (`catchall`, `spam`, `bcc`, `tier`): the user supplies `MIGADU_WEB_COOKIE` (or a `_REF` to it).
    The CLI fetches the HTML page, reads the form with its CSRF token, changes only the requested fields, POSTs it
    (using `_method=put` or `delete` as the panel does), then re-reads the page and fails loudly if the change did not apply.

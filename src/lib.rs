@@ -6,5 +6,8 @@ pub mod api;
 pub mod cli;
 pub mod html;
 pub mod http;
+pub mod login;
+pub mod prompt;
 pub mod secrets;
+pub mod store;
 pub mod web;
