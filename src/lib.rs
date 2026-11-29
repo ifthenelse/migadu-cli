@@ -11,3 +11,4 @@ pub mod prompt;
 pub mod secrets;
 pub mod store;
 pub mod web;
+pub mod weblogin;

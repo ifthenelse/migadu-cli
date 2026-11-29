@@ -18,7 +18,7 @@ that POST with a `_csrf_token` hidden field. Domains are addressed by numeric id
 | Domain alias | `POST /domains/<id>/aliasing` | `domain[name]`, `domain[hosted_dns_enabled]` (radio), `domain[tags]`; list and delete markup not seen (no alias existed) |
 | Read-only pages | `activity`, `aliasing`, `rewrites`, `bccs`, `spam`, `dns`, `notes`, `transfer`, `deactivation`, `delete` | not mapped |
 
-Implemented in the CLI: reading the plan (`migadu tier`) and reading/writing the catchall, spam settings and Bcc captures (`migadu catchall`, `spam`, `bcc`), all with `MIGADU_WEB_COOKIE`. Other web writes are not
+Implemented in the CLI: reading the plan (`migadu tier`) and reading/writing the catchall, spam settings and Bcc captures (`migadu catchall`, `spam`, `bcc`), all with a session cookie (`MIGADU_WEB_COOKIE`, `_REF`, or the one `migadu web-login` stores). Other web writes are not
 implemented; the REST API covers mailboxes, aliases and rewrites. Catchall, Bcc captures, spam filtering and
 domain aliases are not confirmed to exist in the REST API.
 

@@ -6,6 +6,15 @@ User-visible and operationally material changes. Release notes with every commit
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-29
+### Added
+- `migadu web-login`: opens the system default browser (Chrome, Chromium, Edge, Brave, Firefox or Safari; `--browser chrome|firefox|safari|auto` overrides) with a dedicated profile, lets you sign in to admin.migadu.com there, reads only that site's session cookie, stores it owner-only and closes the browser. Chromium uses a loopback DevTools port, Firefox WebDriver BiDi, Safari `safaridriver` (needs `safaridriver --enable` and Develop > Allow Remote Automation once; clean profile, so you sign in each time). If the default is unsupported or unusable it tries the other installed browsers, then prints manual steps and accepts the cookie at a hidden prompt.
+- `migadu web-logout`: deletes the stored cookie and the dedicated profile.
+- Panel commands (`tier`, `catchall`, `spam`, `bcc`) use the stored cookie when `MIGADU_WEB_COOKIE` and `MIGADU_WEB_COOKIE_REF` are unset. `MIGADU_CONFIG_DIR` overrides the config directory.
+
+### Changed
+- The expired-session error now points to `migadu web-login`.
+
 ## [0.5.0] - 2026-11-29
 ### Added
 - `migadu login` saves your email and API key so no environment variables are needed: the key goes to the OS keychain (macOS `security`, Linux `secret-tool`, passed on stdin, never as an argument) or, if there is none, to an owner-only config file. It checks the credentials with `GET /domains` first. Hidden prompt, or `--email` with `--with-key` (key on stdin) for scripts; `--ref` stores a password-manager reference instead; `-d` stores a default domain.

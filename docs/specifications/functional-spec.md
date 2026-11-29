@@ -36,6 +36,7 @@ source, never the key. `migadu logout` removes the keychain entry and the config
 | `MIGADU_DOMAIN` | no | Default domain for `-d`. |
 | `MIGADU_WEB_COOKIE` | for panel commands | The `Cookie` header from a signed-in admin.migadu.com session. |
 | `MIGADU_WEB_COOKIE_REF` | alternative | Password-manager reference for that cookie. |
+| `MIGADU_CONFIG_DIR` | no | Config directory for the cookie stored by `migadu web-login` (default `~/.config/migadu`). Precedence: `MIGADU_WEB_COOKIE`, `_REF`, stored. |
 
 Reference forms: `op://vault/item/field` (1Password), `bw:<item>` (Bitwarden), `pass:<name>`,
 `keepassxc:<file.kdbx>#<entry>`, `keychain:<service>` (macOS `security`, Linux `secret-tool`; not on Windows).
@@ -67,7 +68,10 @@ migadu mailboxes delete -d example.org info --yes
 `delete` without `--yes` exits `1` with `refusing to delete … without --yes` and changes nothing. Migadu sometimes answers a successful delete with HTTP 500; the
 client then re-reads the item and treats a 404 as success.
 
-## Panel commands (need `MIGADU_WEB_COOKIE`)
+## Panel sign-in
+`migadu web-login [--browser chrome|firefox|safari|auto]` signs in through the system default browser (Chromium-family, Firefox or Safari; otherwise the first installed one) using a dedicated profile or automation session and stores the admin.migadu.com cookie (mode 0600); without a usable browser it accepts a pasted cookie. `migadu web-logout` deletes it and the profile. Both print JSON to stdout and progress to stderr; the cookie is never printed.
+
+## Panel commands (need a session cookie: env, `_REF` or `web-login`)
 ### `tier`
 Reads the plan name and billing period from the admin panel header, the renewal date, and the plan limits from a built-in
 table (messages per day, storage, API access). With the API credentials also set, it adds per-domain usage. Works on the
@@ -105,7 +109,7 @@ panel write other than catchall, spam and Bcc.
 | Situation | Result |
 | --- | --- |
 | No `MIGADU_EMAIL` or API key | `error: MIGADU_EMAIL is not set` or the API-key message, exit 1 |
-| Panel session expired | `error: web session expired: sign in at admin.migadu.com and copy a fresh cookie`, exit 1 |
+| Panel session expired | `error: web session expired: run `migadu web-login` (or copy a fresh cookie into MIGADU_WEB_COOKIE)`, exit 1 |
 | Panel markup changed | `could not find …` style errors; nothing is written |
 | HTTP error from the API | `error: METHOD /path -> HTTP status: message`, exit 1 |
 | Password manager CLI not installed | `error: <cmd> not found on PATH`, exit 1 |
