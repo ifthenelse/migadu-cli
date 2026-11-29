@@ -357,27 +357,29 @@ fn missing_credentials_point_to_login() {
 
 #[test]
 fn config_directory_per_platform() {
-    let e = |p: &[(&str, &str)]| env(p);
-    let d = |p: &[(&str, &str)], os| config_dir(&e(p), os).map(|p| p.display().to_string());
+    use std::path::PathBuf;
+    let d = |p: &[(&str, &str)], os| config_dir(&env(p), os);
+    // Expected values are built with `join`, so the test holds on Windows separators too.
+    let p = |base: &str, rest: &[&str]| rest.iter().fold(PathBuf::from(base), |a, r| a.join(r));
     assert_eq!(
-        d(&[("MIGADU_CONFIG_DIR", "/t")], "linux").as_deref(),
-        Some("/t")
+        d(&[("MIGADU_CONFIG_DIR", "/t")], "linux"),
+        Some(PathBuf::from("/t"))
     );
     assert_eq!(
-        d(&[("XDG_CONFIG_HOME", "/x"), ("HOME", "/h")], "linux").as_deref(),
-        Some("/x/migadu")
+        d(&[("XDG_CONFIG_HOME", "/x"), ("HOME", "/h")], "linux"),
+        Some(p("/x", &["migadu"]))
     );
     assert_eq!(
-        d(&[("HOME", "/h")], "linux").as_deref(),
-        Some("/h/.config/migadu")
+        d(&[("HOME", "/h")], "linux"),
+        Some(p("/h", &[".config", "migadu"]))
     );
     assert_eq!(
-        d(&[("HOME", "/h")], "macos").as_deref(),
-        Some("/h/Library/Application Support/migadu")
+        d(&[("HOME", "/h")], "macos"),
+        Some(p("/h", &["Library/Application Support", "migadu"]))
     );
     assert_eq!(
-        d(&[("APPDATA", "C:\\A")], "windows").as_deref(),
-        Some("C:\\A/migadu")
+        d(&[("APPDATA", "C:\\A")], "windows"),
+        Some(p("C:\\A", &["migadu"]))
     );
     assert_eq!(d(&[], "linux"), None);
 }
