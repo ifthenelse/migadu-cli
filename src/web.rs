@@ -295,7 +295,7 @@ impl<'a> Web<'a> {
         let loc = resp.header("location").unwrap_or("");
         if (300..400).contains(&resp.status) && loc.contains("login") {
             return Err(
-                "web session expired: sign in at admin.migadu.com and copy a fresh cookie".into(),
+                "web session expired: run `migadu web-login` (or copy a fresh cookie into MIGADU_WEB_COOKIE)".into(),
             );
         }
         if !(200..300).contains(&resp.status) {

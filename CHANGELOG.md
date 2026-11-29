@@ -6,6 +6,15 @@ User-visible and operationally material changes. Release notes with every commit
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-29
+### Added
+- `migadu web-login`: opens a Chromium-family browser (Chrome, Chromium, Edge, Brave) with a dedicated profile in the config dir, lets you sign in to admin.migadu.com there, reads only that site's session cookie over a loopback DevTools connection, stores it owner-only and closes the browser. Without a browser it prints manual steps and accepts the cookie at a hidden prompt.
+- `migadu web-logout`: deletes the stored cookie and the dedicated profile.
+- Panel commands (`tier`, `catchall`, `spam`, `bcc`) use the stored cookie when `MIGADU_WEB_COOKIE` and `MIGADU_WEB_COOKIE_REF` are unset. `MIGADU_CONFIG_DIR` overrides the config directory.
+
+### Changed
+- The expired-session error now points to `migadu web-login`.
+
 ## [0.4.4] - 2026-11-28
 ### Changed
 - Project site: descriptive title, canonical link, social-sharing tags with a preview image, sitemap, structured data and an FAQ with prerequisites and limits; the release download is shown before the source install.

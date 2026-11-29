@@ -96,7 +96,7 @@ migadu domains records example.org
 migadu domains diagnostics example.org
 migadu domains activate example.org
 
-# Catchall recipients (admin panel; needs MIGADU_WEB_COOKIE)
+# Catchall recipients (admin panel; run `migadu web-login` once first)
 migadu catchall get example.org
 migadu catchall set example.org -f destinations=alice@example.org,bob@example.org
 
@@ -138,14 +138,26 @@ Windows Credential Manager has no built-in read CLI, so on Windows use 1Password
 | `MIGADU_API_KEY` | none | API key in plain form |
 | `MIGADU_API_KEY_REF` | none | Password-manager reference, used when `MIGADU_API_KEY` is unset |
 | `MIGADU_DOMAIN` | none | Default domain, same as `-d` |
-| `MIGADU_WEB_COOKIE` | none | `Cookie` header copied from a signed-in admin.migadu.com tab; enables the plan lookup and the panel-based commands (`tier`, `catchall`, `spam`, `bcc`) |
+| `MIGADU_WEB_COOKIE` | none | `Cookie` header copied from a signed-in admin.migadu.com tab; enables the plan lookup and the panel-based commands (`tier`, `catchall`, `spam`, `bcc`). Wins over everything below |
 | `MIGADU_WEB_COOKIE_REF` | none | Same, read from a password manager (references as above) |
+| `MIGADU_CONFIG_DIR` | `$XDG_CONFIG_HOME/migadu`, `%APPDATA%\migadu`, else `~/.config/migadu` | Where `migadu web-login` keeps the stored cookie (`web-cookie`, mode 0600) and its browser profile (`web-profile/`) |
+
+### Panel sign-in without copying cookies
+
+```sh
+migadu web-login    # opens a browser window on admin.migadu.com; sign in there
+migadu tier         # panel commands now use the stored session
+migadu web-logout   # delete the stored session and the browser profile
+```
+
+`web-login` needs Chrome, Chromium, Edge or Brave. It starts the browser with its own profile (never your everyday one) and a loopback-only debugging port, waits until you are signed in, reads only the admin.migadu.com cookies, then closes the browser. A normal browser session cannot hand its cookies to another program, which is why a separate window is used; you type your password only into that window. Without a supported browser it prints manual steps and takes the pasted cookie at a hidden prompt. Cookie order of precedence: `MIGADU_WEB_COOKIE`, `MIGADU_WEB_COOKIE_REF`, then the stored one. Not verified live yet, see Limitations.
 
 ## Limitations
 
 - The REST API has no plan endpoint, so `migadu tier` reads the plan from the admin panel's HTML with a cookie you supply. It is read-only and breaks if Migadu changes the page markup. The plan limits table is a snapshot from 2026-11-24.
 - `migadu catchall` drives the admin panel's HTML form with your session cookie. It re-reads the page after saving and fails if the change did not stick. The panel stores recipients as addresses on the same domain (`admin@other.com` becomes `admin@example.org`), and the output says when it did that. The Node.js version of this feature was verified with a live write and restore on a test domain.
 - `migadu spam` and `migadu bcc` also drive the panel's forms, with the same live verification on the Node.js version. Domain aliases are mapped in [docs/web-panel.md](docs/web-panel.md) but not implemented.
+- `migadu web-login` is covered by offline tests with a fake browser and a fake DevTools server; it has not been run against a real browser and a real Migadu sign-in yet.
 - Since the rewrite in Rust (v0.3.0), the panel features are covered by tests against fake panel pages; the live check has not been repeated with the Rust binary. The REST endpoint paths follow Migadu's public API and are covered by mocked tests.
 
 ## Development

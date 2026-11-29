@@ -30,6 +30,7 @@ same HTML forms a browser would submit), and the user's password manager CLI.
 | `src/cli.rs` | Argument parsing, resource table, command dispatch, output (JSON or table), help text. The only place that prints. |
 | `src/api.rs` | `Client`: Basic-auth REST client. Normalises errors to `METHOD path -> HTTP status: message`. Treats a `DELETE` that returns HTTP 500 followed by a 404 on re-read as success. |
 | `src/secrets.rs` | `resolve_secret` maps a reference (`op://…`, `bw:`, `pass:`, `keepassxc:`, `keychain:`) to a vendor CLI call, started without a shell. `load_credentials` reads the environment. |
+| `src/login.rs` | `web-login` and `web-logout`: finds a Chromium-family browser, starts it with a dedicated profile and a loopback DevTools port, speaks a minimal std-only WebSocket client to read cookies, filters them to `admin.migadu.com`, stores the result (0600) in the config dir. The browser sits behind the `Launcher` and `Session` traits so tests need none. |
 | `src/web.rs` | Admin-panel client: plan, catchall, spam settings and Bcc captures, through the session cookie. Verifies each write by re-reading the page. |
 | `src/html.rs` | Small HTML scanner and form reader. Returns what a browser would submit for a form, so a write can resend untouched fields. Strips HTML comments first. |
 | `src/http.rs` | The `Http` trait (the one seam to the network) and its real implementation on `ureq` with rustls: 30 s timeout, redirects not followed. |
@@ -45,7 +46,7 @@ CLI testable without network or processes.
    send with `Authorization: Basic base64(email:apikey)`, print the JSON (or a table).
 2. **Credential lookup:** `MIGADU_API_KEY` wins. Otherwise `MIGADU_API_KEY_REF` is resolved by spawning the vendor CLI;
    the first line of stdout is the secret. Nothing is written to disk.
-3. **Panel read or write** (`catchall`, `spam`, `bcc`, `tier`): the user supplies `MIGADU_WEB_COOKIE` (or a `_REF` to it).
+3. **Panel read or write** (`catchall`, `spam`, `bcc`, `tier`): the cookie comes from `MIGADU_WEB_COOKIE`, else `MIGADU_WEB_COOKIE_REF`, else the file `migadu web-login` stored.
    The CLI fetches the HTML page, reads the form with its CSRF token, changes only the requested fields, POSTs it
    (using `_method=put` or `delete` as the panel does), then re-reads the page and fails loudly if the change did not apply.
 4. **Raw call** (`migadu api GET /domains`): any method and path on the REST API, for endpoints the CLI does not wrap.

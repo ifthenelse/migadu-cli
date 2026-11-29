@@ -2,6 +2,7 @@
 
 use crate::api::{Client, Result};
 use crate::http::Http;
+use crate::login::{self, ChromeLauncher, Launcher};
 use crate::secrets::{load_credentials, resolve_secret, Exec};
 use crate::web::{js_string, Web};
 use serde_json::{json, Map, Value};
@@ -11,16 +12,18 @@ pub const HELP: &str = r#"migadu — Migadu email hosting from your terminal
 
 Usage: migadu [options] <resource> <action> [args]
 
-  tier                                     plan (needs MIGADU_WEB_COOKIE) and usage
-  catchall get|set [domain]                catchall recipients (admin panel; needs MIGADU_WEB_COOKIE)
-  spam get|set [domain]                    spam filtering (admin panel; needs MIGADU_WEB_COOKIE)
+  tier                                     plan (needs web-login) and usage
+  catchall get|set [domain]                catchall recipients (admin panel; needs web-login)
+  spam get|set [domain]                    spam filtering (admin panel; needs web-login)
       keys: aggressiveness (3 permissive, 2 suspicious, 0 moderate, -2 aggressive, -3 paranoid),
       subject_rewriting, junk_subject_keyword, sender_denylist, sender_junklist, sender_allowlist,
       allowlist_precedence, recipient_denylist
-  bcc list|create|update|delete            bcc captures (admin panel; needs MIGADU_WEB_COOKIE)
+  bcc list|create|update|delete            bcc captures (admin panel; needs web-login)
   domains  list|get|create|update|records|diagnostics|usage|activate [name]
   mailboxes|aliases|rewrites  list|get|create|update|delete [id]
   identities|forwardings      list|get|create|update|delete <mailbox> [id]
+  web-login                                sign in to the admin panel in a dedicated browser; stores the session
+  web-logout                               delete the stored panel session and browser profile
   api <METHOD> <path>                      raw call to any Migadu API endpoint
 
 Options:
@@ -32,7 +35,8 @@ Options:
   -h, --help
   -V, --version
 
-Plan lookup reads the admin panel with a session cookie: MIGADU_WEB_COOKIE or MIGADU_WEB_COOKIE_REF.
+Panel commands use a session cookie: MIGADU_WEB_COOKIE, else MIGADU_WEB_COOKIE_REF, else the one `migadu web-login`
+stored (in MIGADU_CONFIG_DIR, default ~/.config/migadu).
 Credentials: MIGADU_EMAIL plus MIGADU_API_KEY or MIGADU_API_KEY_REF
   (op://vault/item/field | bw:<item> | pass:<name> | keepassxc:<db>#<entry> | keychain:<service>)
 "#;
@@ -354,6 +358,19 @@ pub fn run(
     exec: &dyn Exec,
     io: &mut Io,
 ) -> i32 {
+    let launcher = ChromeLauncher { env: env.clone() };
+    run_with(argv, env, http, exec, &launcher, io)
+}
+
+/// [`run`] with the browser launcher injected (tests use a fake).
+pub fn run_with(
+    argv: &[String],
+    env: &HashMap<String, String>,
+    http: &dyn Http,
+    exec: &dyn Exec,
+    launcher: &dyn Launcher,
+    io: &mut Io,
+) -> i32 {
     let o = match parse_args(argv) {
         Ok(o) => o,
         Err(e) => {
@@ -370,7 +387,14 @@ pub fn run(
         (io.out)(HELP.trim_end_matches('\n'));
         return if res.is_some() || o.help { 0 } else { 2 };
     }
-    match dispatch(&o, env, http, exec, io.stdin) {
+    let result = match res.as_deref() {
+        Some("web-login") => {
+            login::web_login(env, http, launcher, io.stdin, io.err, &login::TIMING)
+        }
+        Some("web-logout") => login::web_logout(env),
+        _ => dispatch(&o, env, http, exec, io.stdin),
+    };
+    match result {
         Ok(result) => {
             let text = if o.output == "table" {
                 table(&result)
@@ -404,7 +428,7 @@ fn dispatch(
             Some(c) => Some(c),
             None => match nonempty(env, "MIGADU_WEB_COOKIE_REF") {
                 Some(r) => Some(resolve_secret(&r, exec, std::env::consts::OS)?),
-                None => None,
+                None => login::read_stored(env),
             },
         }
     } else {
@@ -452,7 +476,7 @@ fn dispatch(
         "tier" => tier(client.as_ref(), domain.as_deref(), web.as_ref()),
         "catchall" => {
             let web = web.as_ref().ok_or(
-                "catchall uses the admin panel: set MIGADU_WEB_COOKIE or MIGADU_WEB_COOKIE_REF",
+                "catchall uses the admin panel: run `migadu web-login` (or set MIGADU_WEB_COOKIE)",
             )?;
             let name = rest.first().cloned().map_or_else(need_domain, Ok)?;
             match action {
@@ -480,7 +504,7 @@ fn dispatch(
         }
         "spam" => {
             let web = web.as_ref().ok_or(
-                "spam uses the admin panel: set MIGADU_WEB_COOKIE or MIGADU_WEB_COOKIE_REF",
+                "spam uses the admin panel: run `migadu web-login` (or set MIGADU_WEB_COOKIE)",
             )?;
             let name = rest.first().cloned().map_or_else(need_domain, Ok)?;
             match action {
@@ -500,7 +524,7 @@ fn dispatch(
         }
         "bcc" => {
             let web = web.as_ref().ok_or(
-                "bcc uses the admin panel: set MIGADU_WEB_COOKIE or MIGADU_WEB_COOKIE_REF",
+                "bcc uses the admin panel: run `migadu web-login` (or set MIGADU_WEB_COOKIE)",
             )?;
             let from_opts = o
                 .domain
