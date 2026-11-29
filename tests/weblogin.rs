@@ -2,7 +2,7 @@
 mod common;
 use common::*;
 use migadu::cli::{run_with, Io};
-use migadu::login::{Launcher, Session};
+use migadu::weblogin::{Browser, Launch, Launcher, Session};
 use serde_json::{json, Value};
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
@@ -54,33 +54,52 @@ impl Session for FakeSession {
 }
 
 struct FakeLauncher {
-    polls: Option<Vec<Vec<Value>>>,
+    /// installed browsers and what their sessions return
+    polls: Vec<(Browser, Vec<Vec<Value>>)>,
+    /// installed, but launching says "unavailable" (e.g. Safari automation disabled)
+    broken: Vec<Browser>,
+    default: Option<Browser>,
     closed: Rc<Cell<bool>>,
-    profile: RefCell<Option<PathBuf>>,
+    launched: RefCell<Vec<Browser>>,
     echo: RefCell<Vec<bool>>,
 }
 
 impl FakeLauncher {
+    /// A Chromium-family browser when `polls` is given, nothing installed otherwise.
     fn new(polls: Option<Vec<Vec<Value>>>) -> Self {
         FakeLauncher {
-            polls,
+            polls: polls.map(|p| (Browser::Chromium, p)).into_iter().collect(),
+            broken: vec![],
+            default: None,
             closed: Rc::new(Cell::new(false)),
-            profile: RefCell::new(None),
+            launched: RefCell::new(vec![]),
             echo: RefCell::new(vec![]),
         }
     }
 }
 
 impl Launcher for FakeLauncher {
-    fn launch(&self, profile: &Path) -> Result<Option<Box<dyn Session>>, String> {
-        *self.profile.borrow_mut() = Some(profile.to_path_buf());
-        Ok(self.polls.clone().map(|polls| {
-            Box::new(FakeSession {
-                polls,
+    fn default_browser(&self) -> Option<Browser> {
+        self.default
+    }
+    fn installed(&self) -> Vec<Browser> {
+        let mut v: Vec<Browser> = self.polls.iter().map(|(b, _)| *b).collect();
+        v.extend(&self.broken);
+        v
+    }
+    fn launch(&self, b: Browser, _dir: &Path) -> Result<Box<dyn Session>, Launch> {
+        self.launched.borrow_mut().push(b);
+        if self.broken.contains(&b) {
+            return Err(Launch::Unavailable("run safaridriver --enable".into()));
+        }
+        match self.polls.iter().find(|(x, _)| *x == b) {
+            Some((_, polls)) => Ok(Box::new(FakeSession {
+                polls: polls.clone(),
                 n: 0,
                 closed: self.closed.clone(),
-            }) as Box<dyn Session>
-        }))
+            })),
+            None => Err(Launch::Unavailable(format!("{b:?} is not installed"))),
+        }
     }
     fn echo(&self, on: bool) {
         self.echo.borrow_mut().push(on);
@@ -129,10 +148,7 @@ fn browser_login_waits_for_a_signed_in_session_stores_it_privately_and_closes_th
     assert_eq!(r.code, 0, "{}", r.stderr());
     assert_eq!(r.json(), json!({"stored": true, "via": "browser"}));
     assert!(l.closed.get());
-    assert_eq!(
-        l.profile.borrow().as_deref(),
-        Some(dir.join("web-profile").as_path())
-    );
+    assert_eq!(*l.launched.borrow(), vec![Browser::Chromium]);
     let stored = std::fs::read_to_string(dir.join("web-cookie")).unwrap();
     assert_eq!(stored, "sess=ok"); // the example.com cookie never leaves the browser
     assert!(!r.out.join("").contains("sess=ok") && !r.stderr().contains("sess=ok"));
@@ -152,14 +168,15 @@ fn browser_login_times_out_with_a_clear_message_and_still_closes_the_browser() {
     let dir = tmp("timeout");
     let l = FakeLauncher::new(Some(vec![vec![c("sess", "anon", "admin.migadu.com")]]));
     let mut notes = vec![];
-    let t = migadu::login::Timing {
+    let t = migadu::weblogin::Timing {
         timeout: std::time::Duration::ZERO,
         interval: std::time::Duration::ZERO,
     };
-    let e = migadu::login::web_login(
+    let e = migadu::weblogin::web_login(
         &cfg(&dir),
         &panel(),
         &l,
+        "auto",
         &|| String::new(),
         &mut |s: &str| notes.push(s.to_string()),
         &t,
@@ -255,6 +272,7 @@ fn expired_stored_session_tells_the_user_to_run_web_login() {
 fn web_logout_deletes_the_cookie_and_the_profile_and_is_idempotent() {
     let dir = tmp("logout");
     std::fs::create_dir_all(dir.join("web-profile/Default")).unwrap();
+    std::fs::create_dir_all(dir.join("web-profile-firefox")).unwrap();
     std::fs::write(dir.join("web-cookie"), "sess=ok").unwrap();
     let l = FakeLauncher::new(None);
     for _ in 0..2 {
@@ -262,5 +280,76 @@ fn web_logout_deletes_the_cookie_and_the_profile_and_is_idempotent() {
         assert_eq!(r.code, 0, "{}", r.stderr());
     }
     assert!(!dir.join("web-cookie").exists() && !dir.join("web-profile").exists());
+    assert!(!dir.join("web-profile-firefox").exists());
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn signed_in() -> Vec<Vec<Value>> {
+    vec![vec![c("sess", "ok", "admin.migadu.com")]]
+}
+
+fn all_installed() -> FakeLauncher {
+    let mut l = FakeLauncher::new(Some(signed_in()));
+    l.polls.push((Browser::Firefox, signed_in()));
+    l.polls.push((Browser::Safari, signed_in()));
+    l
+}
+
+#[test]
+fn the_system_default_browser_is_used_and_browser_flag_overrides_it() {
+    let dir = tmp("default");
+    let mut l = all_installed();
+    l.default = Some(Browser::Firefox);
+    let r = go(&["web-login"], &cfg(&dir), &panel(), &l, "");
+    assert_eq!(r.code, 0, "{}", r.stderr());
+    assert_eq!(*l.launched.borrow(), vec![Browser::Firefox]);
+
+    let mut l = all_installed();
+    l.default = Some(Browser::Firefox);
+    let r = go(
+        &["web-login", "--browser", "safari"],
+        &cfg(&dir),
+        &panel(),
+        &l,
+        "",
+    );
+    assert_eq!(r.code, 0, "{}", r.stderr());
+    assert_eq!(*l.launched.borrow(), vec![Browser::Safari]);
+    assert!(r.stderr().contains("temporary profile"));
+
+    let r = go(
+        &["web-login", "--browser", "netscape"],
+        &cfg(&dir),
+        &panel(),
+        &all_installed(),
+        "",
+    );
+    assert_eq!(r.code, 1);
+    assert!(r.stderr().contains("--browser must be"));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn an_unusable_default_falls_through_installed_browsers_then_to_the_paste_prompt() {
+    let dir = tmp("fallthrough");
+    // Safari is the default but automation is off: Chromium takes over
+    let mut l = FakeLauncher::new(Some(signed_in()));
+    l.broken.push(Browser::Safari);
+    l.default = Some(Browser::Safari);
+    let r = go(&["web-login"], &cfg(&dir), &panel(), &l, "");
+    assert_eq!(r.code, 0, "{}", r.stderr());
+    assert_eq!(
+        *l.launched.borrow(),
+        vec![Browser::Safari, Browser::Chromium]
+    );
+    assert!(r.stderr().contains("safaridriver --enable"));
+
+    // Safari is all there is and it is not enabled: steps, then the hidden paste prompt
+    let mut l = FakeLauncher::new(None);
+    l.broken.push(Browser::Safari);
+    let r = go(&["web-login"], &cfg(&dir), &panel(), &l, "sess=ok");
+    assert_eq!(r.code, 0, "{}", r.stderr());
+    assert_eq!(r.json()["via"], "paste");
+    assert!(r.stderr().contains("safaridriver --enable") && r.stderr().contains("Manual steps"));
+    std::fs::remove_dir_all(&dir).unwrap();
 }

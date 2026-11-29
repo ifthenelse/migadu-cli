@@ -2,9 +2,9 @@
 
 use crate::api::{Client, Result};
 use crate::http::Http;
-use crate::login::{self, ChromeLauncher, Launcher};
 use crate::secrets::{load_credentials, resolve_secret, Exec};
 use crate::web::{js_string, Web};
+use crate::weblogin::{self, Launcher, SystemLauncher};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 
@@ -22,7 +22,7 @@ Usage: migadu [options] <resource> <action> [args]
   domains  list|get|create|update|records|diagnostics|usage|activate [name]
   mailboxes|aliases|rewrites  list|get|create|update|delete [id]
   identities|forwardings      list|get|create|update|delete <mailbox> [id]
-  web-login                                sign in to the admin panel in a dedicated browser; stores the session
+  web-login                                sign in to the admin panel in Chrome/Edge/Brave, Firefox or Safari; stores the session
   web-logout                               delete the stored panel session and browser profile
   api <METHOD> <path>                      raw call to any Migadu API endpoint
 
@@ -30,6 +30,7 @@ Options:
   -d, --domain <name>     domain (or MIGADU_DOMAIN)
   -f, --field k=v         body field (repeatable); k:=<json> for numbers/booleans/arrays
       --json <obj|@file|->  full JSON body
+      --browser <name>    web-login browser: chrome|firefox|safari|auto (default auto: the system default)
   -y, --yes               confirm delete
   -o, --output json|table output format (default json)
   -h, --help
@@ -54,6 +55,7 @@ struct Opts {
     field: Vec<String>,
     json: Option<String>,
     yes: bool,
+    browser: Option<String>,
     output: String,
     help: bool,
     version: bool,
@@ -96,6 +98,7 @@ fn parse_args(args: &[String]) -> std::result::Result<Opts, String> {
                 "field" => o.field.push(take(&mut i, "-f, --field", inline)?),
                 "json" => o.json = Some(take(&mut i, "--json", inline)?),
                 "output" => o.output = take(&mut i, "-o, --output", inline)?,
+                "browser" => o.browser = Some(take(&mut i, "--browser", inline)?),
                 "yes" | "help" | "version" if inline.is_none() => match name {
                     "yes" => o.yes = true,
                     "help" => o.help = true,
@@ -358,7 +361,7 @@ pub fn run(
     exec: &dyn Exec,
     io: &mut Io,
 ) -> i32 {
-    let launcher = ChromeLauncher { env: env.clone() };
+    let launcher = SystemLauncher { env: env.clone() };
     run_with(argv, env, http, exec, &launcher, io)
 }
 
@@ -388,10 +391,16 @@ pub fn run_with(
         return if res.is_some() || o.help { 0 } else { 2 };
     }
     let result = match res.as_deref() {
-        Some("web-login") => {
-            login::web_login(env, http, launcher, io.stdin, io.err, &login::TIMING)
-        }
-        Some("web-logout") => login::web_logout(env),
+        Some("web-login") => weblogin::web_login(
+            env,
+            http,
+            launcher,
+            o.browser.as_deref().unwrap_or("auto"),
+            io.stdin,
+            io.err,
+            &weblogin::TIMING,
+        ),
+        Some("web-logout") => weblogin::web_logout(env),
         _ => dispatch(&o, env, http, exec, io.stdin),
     };
     match result {
@@ -428,7 +437,7 @@ fn dispatch(
             Some(c) => Some(c),
             None => match nonempty(env, "MIGADU_WEB_COOKIE_REF") {
                 Some(r) => Some(resolve_secret(&r, exec, std::env::consts::OS)?),
-                None => login::read_stored(env),
+                None => weblogin::read_stored(env),
             },
         }
     } else {

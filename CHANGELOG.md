@@ -8,7 +8,7 @@ User-visible and operationally material changes. Release notes with every commit
 
 ## [0.6.0] - 2026-11-29
 ### Added
-- `migadu web-login`: opens a Chromium-family browser (Chrome, Chromium, Edge, Brave) with a dedicated profile in the config dir, lets you sign in to admin.migadu.com there, reads only that site's session cookie over a loopback DevTools connection, stores it owner-only and closes the browser. Without a browser it prints manual steps and accepts the cookie at a hidden prompt.
+- `migadu web-login`: opens the system default browser (Chrome, Chromium, Edge, Brave, Firefox or Safari; `--browser chrome|firefox|safari|auto` overrides) with a dedicated profile, lets you sign in to admin.migadu.com there, reads only that site's session cookie, stores it owner-only and closes the browser. Chromium uses a loopback DevTools port, Firefox WebDriver BiDi, Safari `safaridriver` (needs `safaridriver --enable` and Develop > Allow Remote Automation once; clean profile, so you sign in each time). If the default is unsupported or unusable it tries the other installed browsers, then prints manual steps and accepts the cookie at a hidden prompt.
 - `migadu web-logout`: deletes the stored cookie and the dedicated profile.
 - Panel commands (`tier`, `catchall`, `spam`, `bcc`) use the stored cookie when `MIGADU_WEB_COOKIE` and `MIGADU_WEB_COOKIE_REF` are unset. `MIGADU_CONFIG_DIR` overrides the config directory.
 

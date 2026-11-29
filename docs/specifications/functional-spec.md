@@ -64,7 +64,7 @@ migadu mailboxes delete -d example.org info --yes
 client then re-reads the item and treats a 404 as success.
 
 ## Panel sign-in
-`migadu web-login` signs in through a dedicated Chromium-family browser profile and stores the admin.migadu.com cookie (mode 0600); without a browser it accepts a pasted cookie. `migadu web-logout` deletes it and the profile. Both print JSON to stdout and progress to stderr; the cookie is never printed.
+`migadu web-login [--browser chrome|firefox|safari|auto]` signs in through the system default browser (Chromium-family, Firefox or Safari; otherwise the first installed one) using a dedicated profile or automation session and stores the admin.migadu.com cookie (mode 0600); without a usable browser it accepts a pasted cookie. `migadu web-logout` deletes it and the profile. Both print JSON to stdout and progress to stderr; the cookie is never printed.
 
 ## Panel commands (need a session cookie: env, `_REF` or `web-login`)
 ### `tier`
