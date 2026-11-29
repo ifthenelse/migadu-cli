@@ -15,6 +15,15 @@ User-visible and operationally material changes. Release notes with every commit
 ### Changed
 - The expired-session error now points to `migadu web-login`.
 
+## [0.5.0] - 2026-11-29
+### Added
+- `migadu login` saves your email and API key so no environment variables are needed: the key goes to the OS keychain (macOS `security`, Linux `secret-tool`, passed on stdin, never as an argument) or, if there is none, to an owner-only config file. It checks the credentials with `GET /domains` first. Hidden prompt, or `--email` with `--with-key` (key on stdin) for scripts; `--ref` stores a password-manager reference instead; `-d` stores a default domain.
+- `migadu logout` removes what login saved; `migadu whoami` shows the email and where the credential comes from, never the key.
+- `MIGADU_CONFIG_DIR` overrides the config directory (default `~/.config/migadu`, `~/Library/Application Support/migadu` or `%APPDATA%\migadu`).
+
+### Changed
+- Credential order is now `MIGADU_API_KEY`, then `MIGADU_API_KEY_REF`, then the stored credential; environment variables keep working and win. The missing-key error points to `migadu login`.
+
 ## [0.4.4] - 2026-11-28
 ### Changed
 - Project site: descriptive title, canonical link, social-sharing tags with a preview image, sitemap, structured data and an FAQ with prerequisites and limits; the release download is shown before the source install.

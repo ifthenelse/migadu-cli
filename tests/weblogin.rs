@@ -117,12 +117,14 @@ fn go(
     let mut o = |s: &str| out.push(s.to_string());
     let mut er = |s: &str| err.push(s.to_string());
     let stdin = || input.to_string();
+    let ask = |_: &str, _: bool| None;
     let argv: Vec<String> = argv.iter().map(|s| s.to_string()).collect();
     let code = {
         let mut io = Io {
             out: &mut o,
             err: &mut er,
             stdin: &stdin,
+            ask: &ask,
         };
         run_with(&argv, e, h, &FakeExec::new(), l, &mut io)
     };
