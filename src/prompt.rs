@@ -1,6 +1,7 @@
 //! Terminal prompts for `migadu login`. No crates: hidden input uses `stty` (Unix) or the console mode (Windows).
 
 use std::io::{BufRead, IsTerminal, Write};
+#[cfg(not(windows))]
 use std::process::{Command, Stdio};
 
 fn read_line() -> Option<String> {
