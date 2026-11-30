@@ -1,0 +1,34 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste API keys, passwords or session cookies. For a vulnerability, use the Security tab ("Report a vulnerability"), not an issue.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `migadu --version`
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: macOS 15 arm64, Ubuntu 24.04 x64, Windows 11
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser (only for `web-login` problems)
+      description: Default browser and its version
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: The command you ran and its output, with secrets removed.
+    validations:
+      required: true
