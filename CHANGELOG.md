@@ -6,6 +6,10 @@ User-visible and operationally material changes. Release notes with every commit
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-11-30
+### Added
+- Bug-report issue template (version, operating system, browser for `web-login`), with a link to private vulnerability reporting.
+
 ## [0.6.1] - 2026-11-29
 ### Changed
 - Project site: quickstart and FAQ describe `migadu login` and `migadu web-login` (no environment variables), with the current limits.
@@ -80,7 +84,8 @@ First published release (Node.js; versions before it were never tagged).
 - `migadu catchall`, `migadu spam` and `migadu bcc`, driven through the admin panel's forms.
 - Releases are tagged, built and published automatically when the version changes on `main`.
 
-[Unreleased]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/ifthenelse/migadu-cli/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/ifthenelse/migadu-cli/compare/v0.4.4...v0.5.0
