@@ -47,7 +47,7 @@ Each one holds the `migadu` binary, `LICENSE` and `README.md`.
 macOS and Linux (replace the version and the system name from the table):
 
 ```sh
-VERSION=v0.3.0
+VERSION=v0.6.1
 SYSTEM=darwin-arm64
 curl -fLO "https://github.com/ifthenelse/migadu-cli/releases/download/$VERSION/migadu-$VERSION-$SYSTEM.tar.gz"
 curl -fLO "https://github.com/ifthenelse/migadu-cli/releases/download/$VERSION/SHA256SUMS"
@@ -159,11 +159,10 @@ Windows Credential Manager has no built-in read CLI, so on Windows use 1Password
 | `MIGADU_EMAIL` | stored by `migadu login` | Admin email that owns the API key |
 | `MIGADU_API_KEY` | none | API key in plain form |
 | `MIGADU_API_KEY_REF` | none | Password-manager reference, used when `MIGADU_API_KEY` is unset; both win over the stored credential |
-| `MIGADU_CONFIG_DIR` | per-user default | Where `migadu login` keeps `config.json` |
 | `MIGADU_DOMAIN` | none | Default domain, same as `-d` |
 | `MIGADU_WEB_COOKIE` | none | `Cookie` header copied from a signed-in admin.migadu.com tab; enables the plan lookup and the panel-based commands (`tier`, `catchall`, `spam`, `bcc`). Wins over everything below |
 | `MIGADU_WEB_COOKIE_REF` | none | Same, read from a password manager (references as above) |
-| `MIGADU_CONFIG_DIR` | `$XDG_CONFIG_HOME/migadu`, `%APPDATA%\migadu`, else `~/.config/migadu` | Where `migadu web-login` keeps the stored cookie (`web-cookie`, mode 0600) and its browser profile (`web-profile/`) |
+| `MIGADU_CONFIG_DIR` | `$XDG_CONFIG_HOME/migadu` or `~/.config/migadu` (Linux), `~/Library/Application Support/migadu` (macOS), `%APPDATA%\migadu` (Windows) | Where `migadu login` keeps `config.json` and `migadu web-login` keeps the stored cookie (`web-cookie`, mode 0600) and its browser profile (`web-profile/`) |
 
 ### Panel sign-in without copying cookies
 
