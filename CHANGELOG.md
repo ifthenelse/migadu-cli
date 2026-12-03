@@ -6,6 +6,10 @@ User-visible and operationally material changes. Release notes with every commit
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-03
+### Changed
+- Releases no longer attach the `.crate` source package; they ship the five executables and `SHA256SUMS`.
+
 ## [0.6.3] - 2026-12-01
 ### Changed
 - README: the install example uses the current release (v0.6.1) instead of v0.3.0, and `MIGADU_CONFIG_DIR` is one row with every per-OS default.
@@ -88,7 +92,8 @@ First published release (Node.js; versions before it were never tagged).
 - `migadu catchall`, `migadu spam` and `migadu bcc`, driven through the admin panel's forms.
 - Releases are tagged, built and published automatically when the version changes on `main`.
 
-[Unreleased]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.3...HEAD
+[Unreleased]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.4...HEAD
+[0.6.4]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.0...v0.6.1
