@@ -9,7 +9,7 @@ publishing the project site.
 | Pull request | CI on the merge result: `verify` on 3 OSes (stable Rust) plus an MSRV build, CodeQL, Gitleaks, Semgrep, dependency review | feature branch | the required checks green (`verify` on 3 OSes, `msrv`, `branch-name`, `codeql`, `secrets`, `pentest`), conversations resolved |
 | `main` | Always releasable | pull request | squash or rebase merge (linear history), no direct pushes, applies to admins |
 | GitHub Pages | Project site at `https://ifthenelse.github.io/migadu-cli/` | `main`, on demand | the maintainer runs the **Pages** workflow from the Actions tab (`pages.yml`) |
-| GitHub Release | Downloadable archives, source package, checksums | `main`, on demand | the maintainer runs the **Release** workflow from the Actions tab (`release.yml`) |
+| GitHub Release | Downloadable archives and checksums | `main`, on demand | the maintainer runs the **Release** workflow from the Actions tab (`release.yml`) |
 
 There is no custom domain; the site lives at the GitHub Pages project URL, which is also the repository's homepage link.
 
@@ -32,7 +32,7 @@ functionality, PATCH for fixes, documentation and CI. While the major version is
      (cross-built on the Arm runner), `linux-x64`, `linux-arm64` and `windows-x64`. It smoke-tests every binary the runner can
      execute (prints help, never echoes a test secret) and archives each with `LICENSE` and `README.md` (`.tar.gz`, or `.zip`
      for Windows).
-   - **publish:** adds the source package from `cargo package` and `SHA256SUMS`, then creates the tag on the commit and the GitHub release with generated notes. This is the only job with write permission.
+   - **publish:** adds `SHA256SUMS`, then creates the tag on the commit and the GitHub release with generated notes. This is the only job with write permission.
 
 Versions that were merged but never released simply have no tag. The next release carries their changes.
 
