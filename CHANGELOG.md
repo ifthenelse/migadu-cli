@@ -6,6 +6,13 @@ User-visible and operationally material changes. Release notes with every commit
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-05
+### Added
+- The release workflow signs the macOS binaries with a Developer ID Application certificate (hardened runtime, secure timestamp) and notarizes them with `notarytool`; a missing secret or failed notarization fails the build. Needs six repository secrets (see `docs/deployment.md`).
+
+### Changed
+- `publish = false` in `Cargo.toml`: the project is distributed only as compiled binaries, not on crates.io. README and site show a clone-and-build line instead of `cargo install`.
+
 ## [0.6.4] - 2026-12-03
 ### Changed
 - Releases no longer attach the `.crate` source package; they ship the five executables and `SHA256SUMS`.
@@ -92,7 +99,8 @@ First published release (Node.js; versions before it were never tagged).
 - `migadu catchall`, `migadu spam` and `migadu bcc`, driven through the admin panel's forms.
 - Releases are tagged, built and published automatically when the version changes on `main`.
 
-[Unreleased]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.4...HEAD
+[Unreleased]: https://github.com/ifthenelse/migadu-cli/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.4...v0.7.0
 [0.6.4]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.1...v0.6.2

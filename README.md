@@ -57,13 +57,13 @@ sudo install "migadu-$VERSION-$SYSTEM/migadu" /usr/local/bin/migadu
 migadu --help
 ```
 
-If you downloaded the archive with a browser, macOS may block the unsigned binary; clear the flag with
-`xattr -d com.apple.quarantine /usr/local/bin/migadu`.
+From v0.7.0 the macOS binaries are signed with a Developer ID certificate and notarized by Apple. For older releases, if
+macOS blocks the unsigned binary, clear the flag with `xattr -d com.apple.quarantine /usr/local/bin/migadu`.
 
 Windows (PowerShell): download the `.zip`, check it with `Get-FileHash <file> -Algorithm SHA256` against `SHA256SUMS`,
 extract it, and put the folder with `migadu.exe` on your `PATH`.
 
-From source, with [Rust](https://rustup.rs) 1.85 or newer: `cargo install --git https://github.com/ifthenelse/migadu-cli`.
+To build it yourself, with [Rust](https://rustup.rs) 1.85 or newer: `git clone https://github.com/ifthenelse/migadu-cli && cd migadu-cli && cargo build --release` (the binary is `target/release/migadu`). It is not published on crates.io.
 
 ## Quickstart
 
