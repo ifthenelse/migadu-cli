@@ -27,7 +27,7 @@ a{color:var(--acc)}h2{font-size:20px;margin:32px 0 4px}p.m{color:var(--mut)}
 <h1>migadu-cli</h1>
 <p class="m">An unofficial command line for Migadu: domains, mailboxes, aliases, identities, forwardings and rewrites from the terminal. Sign in once with <code>migadu login</code>; no environment variables needed.</p>
 <p class="m">Download a ready-made binary for macOS, Linux or Windows from the <a href="https://github.com/ifthenelse/migadu-cli/releases/latest">latest release</a>, or build it with Rust:</p>
-<pre>cargo install --git https://github.com/ifthenelse/migadu-cli</pre>
+<pre>git clone https://github.com/ifthenelse/migadu-cli &amp;&amp; cd migadu-cli &amp;&amp; cargo build --release</pre>
 <pre>migadu login
 migadu domains list
 migadu mailboxes create -d example.org -f local_part=alice -f name=Alice -f password=&lt;secret&gt;</pre>

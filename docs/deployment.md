@@ -30,7 +30,7 @@ functionality, PATCH for fixes, documentation and CI. While the major version is
    - **verify:** runs `scripts/verify` (format, clippy, tests).
    - **build:** compiles natively on each operating system, in release mode with `--locked`: `darwin-arm64`, `darwin-x64`
      (cross-built on the Arm runner), `linux-x64`, `linux-arm64` and `windows-x64`. It smoke-tests every binary the runner can
-     execute (prints help, never echoes a test secret) and archives each with `LICENSE` and `README.md` (`.tar.gz`, or `.zip`
+     execute (prints help, never echoes a test secret). On macOS the binary is first signed (hardened runtime, secure timestamp) and notarized with `notarytool`; a missing secret or a failed notarization fails the build, so nothing unsigned is published and archives each with `LICENSE` and `README.md` (`.tar.gz`, or `.zip`
      for Windows).
    - **publish:** adds `SHA256SUMS`, then creates the tag on the commit and the GitHub release with generated notes. This is the only job with write permission.
 
@@ -48,10 +48,24 @@ After a release, on each OS you can reach:
 MIGADU_EMAIL=a@b.c MIGADU_API_KEY=x ./migadu-<target> api GET /nope   # error: GET /nope -> HTTP 404 (or 401), no key in the output
 sha256sum -c SHA256SUMS --ignore-missing                    # on Linux; shasum -a 256 -c on macOS
 ```
-The macOS binaries are not notarised. If macOS quarantines a downloaded file, clear it with `xattr -d com.apple.quarantine <file>`.
+From v0.7.0 the macOS binaries are signed with a Developer ID Application certificate and notarized by Apple (check with `codesign -dv --verbose=2 migadu`; a bare binary cannot be stapled, so Gatekeeper checks notarization online, and `spctl` rejects bare CLI binaries as "not an app"). Older releases and the Windows and Linux binaries are unsigned; use `SHA256SUMS`.
 
 ## Rollback
 Conditions: a release is broken or leaks something. Steps:
 1. Mark the GitHub release as a pre-release or delete it (the tag can stay).
 2. Fix forward on `main` with a pull request that bumps the patch version; the workflow releases it. Do not move or reuse a published tag.
 3. If a secret may have been exposed, follow the [leaked credential runbook](runbooks/leaked-credential.md).
+
+## Signing secrets (macOS)
+`release.yml` reads six repository secrets (Settings → Secrets and variables → Actions). The Developer ID Application certificate and the App Store Connect API key belong to your Apple Developer team, not to an app, so the same values can be reused in every repository of that team:
+
+| Secret | What it holds |
+| --- | --- |
+| `MACOS_CERT_P12` | the Developer ID Application certificate with its private key, exported from Keychain Access as `.p12`, base64-encoded (`base64 -i cert.p12`) |
+| `MACOS_CERT_PASSWORD` | the password chosen when exporting the `.p12` |
+| `APPLE_TEAM_ID` | the 10-character team id |
+| `APPLE_API_KEY_P8` | the App Store Connect API key (`AuthKey_XXXX.p8`), base64-encoded |
+| `APPLE_API_KEY_ID` | that key's id |
+| `APPLE_API_ISSUER_ID` | the issuer id shown on the App Store Connect Keys page |
+
+Set them with `gh secret set <NAME> --repo ifthenelse/migadu-cli` (the value is read from a prompt or stdin, never from an argument). Windows and Linux binaries are not signed.
