@@ -33,6 +33,19 @@ Migadu's admin panel is great for one mailbox and slow for forty. `migadu` wraps
 
 ## Install
 
+### Package managers
+
+| System | Command |
+| --- | --- |
+| macOS, Linux (Homebrew) | `brew install ifthenelse/tap/migadu-cli` |
+| Windows (Scoop) | `scoop bucket add ifthenelse https://github.com/ifthenelse/scoop-bucket` then `scoop install migadu-cli` |
+
+Both install the prebuilt binary from the release below (the macOS one is signed and notarized). The formula lives in
+[ifthenelse/homebrew-tap](https://github.com/ifthenelse/homebrew-tap), the manifest in
+[ifthenelse/scoop-bucket](https://github.com/ifthenelse/scoop-bucket).
+
+### Download a release
+
 Pick the archive for your system from the [latest release](https://github.com/ifthenelse/migadu-cli/releases/latest).
 Each one holds the `migadu` binary, `LICENSE` and `README.md`.
 
@@ -47,7 +60,7 @@ Each one holds the `migadu` binary, `LICENSE` and `README.md`.
 macOS and Linux (replace the version and the system name from the table):
 
 ```sh
-VERSION=v0.6.1
+VERSION=v0.7.1
 SYSTEM=darwin-arm64
 curl -fLO "https://github.com/ifthenelse/migadu-cli/releases/download/$VERSION/migadu-$VERSION-$SYSTEM.tar.gz"
 curl -fLO "https://github.com/ifthenelse/migadu-cli/releases/download/$VERSION/SHA256SUMS"

@@ -76,3 +76,6 @@ Notes:
 - Check that they work with a Release run; the signing step is the first place a wrong value shows up (`no Developer ID Application identity for team ...` means the certificate or team id is wrong; a `notarytool` authentication error means the key id, issuer id or `.p8` is wrong).
 
 Windows and Linux binaries are not signed.
+
+## Package managers
+The Homebrew formula (`ifthenelse/homebrew-tap`, `Formula/migadu-cli.rb`) and the Scoop manifest (`ifthenelse/scoop-bucket`, `bucket/migadu-cli.json`) point at the release archives. They are updated by hand after each release: set the version and copy each archive's hash from `SHA256SUMS`. Scoop's `checkver`/`autoupdate` can do this for the manifest. The tap's `test-bot` CI installs the formula on Linux and both macOS architectures. Nothing here is automated yet.
