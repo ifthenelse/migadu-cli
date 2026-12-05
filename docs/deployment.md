@@ -57,15 +57,22 @@ Conditions: a release is broken or leaks something. Steps:
 3. If a secret may have been exposed, follow the [leaked credential runbook](runbooks/leaked-credential.md).
 
 ## Signing secrets (macOS)
-`release.yml` reads six repository secrets (Settings → Secrets and variables → Actions). The Developer ID Application certificate and the App Store Connect API key belong to your Apple Developer team, not to an app, so the same values can be reused in every repository of that team:
+`release.yml` reads six repository secrets (Settings → Secrets and variables → Actions). The Developer ID Application certificate and the App Store Connect API key belong to your Apple Developer team, not to an app, so the same values can be reused in every repository of that team. The build stops with an error naming the first empty secret, so nothing unsigned is published.
 
-| Secret | What it holds |
-| --- | --- |
-| `MACOS_CERT_P12` | the Developer ID Application certificate with its private key, exported from Keychain Access as `.p12`, base64-encoded (`base64 -i cert.p12`) |
-| `MACOS_CERT_PASSWORD` | the password chosen when exporting the `.p12` |
-| `APPLE_TEAM_ID` | the 10-character team id |
-| `APPLE_API_KEY_P8` | the App Store Connect API key (`AuthKey_XXXX.p8`), base64-encoded |
-| `APPLE_API_KEY_ID` | that key's id |
-| `APPLE_API_ISSUER_ID` | the issuer id shown on the App Store Connect Keys page |
+| Secret | What it must contain | Where it comes from |
+| --- | --- | --- |
+| `MACOS_CERT_P12` | The **Developer ID Application** certificate and its private key as one base64 string on a single line. Not "Apple Development", "Developer ID Installer" or "Apple Distribution". | Keychain Access → My Certificates → right-click "Developer ID Application: Name (TEAMID)" → Export… → `.p12`. Then `base64 -i cert.p12 \| pbcopy`. |
+| `MACOS_CERT_PASSWORD` | The password you typed in the export dialog, as plain text. It protects only the `.p12`. | Chosen at export time. |
+| `APPLE_TEAM_ID` | The 10-character team id (letters and digits, e.g. `ABCDE12345`). It must equal the id in parentheses in the certificate name, because the workflow picks the identity by it. | developer.apple.com → Account → Membership details, or the end of the certificate name. |
+| `APPLE_API_KEY_P8` | The App Store Connect API key file `AuthKey_<KEYID>.p8` as one base64 string on a single line. Apple lets you download it only once. | App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys. Then `base64 -i AuthKey_<KEYID>.p8 \| pbcopy`. |
+| `APPLE_API_KEY_ID` | The key id of that same key (10 characters, e.g. `ABC123DEFG`), as plain text. | The "Key ID" column on the same page; also the middle of the `.p8` file name. |
+| `APPLE_API_ISSUER_ID` | The issuer id, a UUID (e.g. `69a6de70-xxxx-xxxx-xxxx-xxxxxxxxxxxx`), as plain text. One per team, shown above the keys table. | The same App Store Connect page, "Issuer ID". |
 
-Set them with `gh secret set <NAME> --repo ifthenelse/migadu-cli` (the value is read from a prompt or stdin, never from an argument). Windows and Linux binaries are not signed.
+Notes:
+- Use a key with the **Developer** role or higher; notarization needs it.
+- The two base64 values must be the file contents encoded, not a file path. Do not wrap them in quotes.
+- Set each with `gh secret set <NAME> --repo ifthenelse/migadu-cli`. `gh` reads the value from a prompt or stdin, never from an argument, so it stays out of the shell history. Do not paste any of these values into issues, pull requests or chat.
+- The values are the same as the ones used for hinge-cli. Pipe them in from the same source rather than retyping.
+- Check that they work with a Release run; the signing step is the first place a wrong value shows up (`no Developer ID Application identity for team ...` means the certificate or team id is wrong; a `notarytool` authentication error means the key id, issuer id or `.p8` is wrong).
+
+Windows and Linux binaries are not signed.

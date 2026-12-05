@@ -6,6 +6,10 @@ User-visible and operationally material changes. Release notes with every commit
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-05
+### Changed
+- `docs/deployment.md` spells out what each of the six macOS signing secrets must contain and where to get it.
+
 ## [0.7.0] - 2026-12-05
 ### Added
 - The release workflow signs the macOS binaries with a Developer ID Application certificate (hardened runtime, secure timestamp) and notarizes them with `notarytool`; a missing secret or failed notarization fails the build. Needs six repository secrets (see `docs/deployment.md`).
@@ -99,7 +103,8 @@ First published release (Node.js; versions before it were never tagged).
 - `migadu catchall`, `migadu spam` and `migadu bcc`, driven through the admin panel's forms.
 - Releases are tagged, built and published automatically when the version changes on `main`.
 
-[Unreleased]: https://github.com/ifthenelse/migadu-cli/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/ifthenelse/migadu-cli/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/ifthenelse/migadu-cli/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.4...v0.7.0
 [0.6.4]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/ifthenelse/migadu-cli/compare/v0.6.2...v0.6.3
