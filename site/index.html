@@ -26,7 +26,10 @@ a{color:var(--acc)}h2{font-size:20px;margin:32px 0 4px}p.m{color:var(--mut)}
 <picture><source media="(prefers-color-scheme: dark)" srcset="logo-dark.svg"><img src="logo.svg" alt="migadu-cli logo"></picture>
 <h1>migadu-cli</h1>
 <p class="m">An unofficial command line for Migadu: domains, mailboxes, aliases, identities, forwardings and rewrites from the terminal. Sign in once with <code>migadu login</code>; no environment variables needed.</p>
-<p class="m">Download a ready-made binary for macOS, Linux or Windows from the <a href="https://github.com/ifthenelse/migadu-cli/releases/latest">latest release</a>, or build it with Rust:</p>
+<p class="m">Install with a package manager, download a ready-made binary for macOS, Linux or Windows from the <a href="https://github.com/ifthenelse/migadu-cli/releases/latest">latest release</a>, or build it with Rust:</p>
+<pre>brew install ifthenelse/tap/migadu-cli   # macOS, Linux
+scoop bucket add ifthenelse https://github.com/ifthenelse/scoop-bucket
+scoop install migadu-cli                 # Windows</pre>
 <pre>git clone https://github.com/ifthenelse/migadu-cli &amp;&amp; cd migadu-cli &amp;&amp; cargo build --release</pre>
 <pre>migadu login
 migadu domains list
