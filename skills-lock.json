@@ -1,0 +1,61 @@
+{
+  "version": 2,
+  "skills": {
+    "cli-hub-meta-skill": {
+      "source": "HKUDS/CLI-Anything",
+      "commit": "34f519533bc175d2fe287ab8316b0dd99bb9cc43",
+      "sourceType": "github",
+      "skillPath": "cli-hub-meta-skill/SKILL.md",
+      "computedHash": "dc795a30a4e2a154c735d2e048e005018ef134378fc48556184c7eaa2eef313e"
+    },
+    "demo-recorder": {
+      "source": "milad-ahmd/agent-skills",
+      "commit": "c343a682b28c28463aedca5ac7c8a2e947dbbd8e",
+      "sourceType": "github",
+      "skillPath": "skills/demo-recorder/SKILL.md",
+      "computedHash": "2a403e5118dbc5c8e312e4384c670a3ed816ee72a46bf738893172dd28a27490"
+    },
+    "github-readme": {
+      "source": "SvaraNova/skills",
+      "commit": "11500cb05b44fc01eac8537ad656006727146abb",
+      "sourceType": "github",
+      "skillPath": "docs/github-readme/SKILL.md",
+      "computedHash": "774e0b20cbed4745ee7ce46ce32fa10a4b30308694b4d33740ab5d1708b4c9c8"
+    },
+    "grill-me": {
+      "source": "mattpocock/skills",
+      "commit": "3e16bfae7f8810fc16e49adce5e7fe0773c79762",
+      "sourceType": "github",
+      "skillPath": "skills/productivity/grill-me/SKILL.md",
+      "computedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9"
+    },
+    "logo-design": {
+      "source": "kaankiziltug/logo-design-skill",
+      "commit": "e9eaddc07895575253d6663320354a708f53e955",
+      "sourceType": "github",
+      "skillPath": "skills/logo-design/SKILL.md",
+      "computedHash": "1e43981509936ee4ba378f9cff590f5e547a6ed3d8b9a65ece6a43473b671ed1"
+    },
+    "oss-launch": {
+      "source": "samber/developer-relations-skills",
+      "commit": "2b1c9c90204bf3feafff44060962861984aa8a9a",
+      "sourceType": "github",
+      "skillPath": "skills/oss-launch/SKILL.md",
+      "computedHash": "c7f8206f1ef18280d4ac2d264f75424102fd3c7d4610237b00c3e400b4e56982"
+    },
+    "oss-showcase": {
+      "source": "ifthenelse/oss-showcase",
+      "commit": "7ce1696d78b258e0c03a7540c3887f96cefb4d71",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "248743638ef2335856628fb1e31fb44841440e8f80cec0303037f8f0817c8664"
+    },
+    "readme-glow-up": {
+      "source": "milad-ahmd/agent-skills",
+      "commit": "c343a682b28c28463aedca5ac7c8a2e947dbbd8e",
+      "sourceType": "github",
+      "skillPath": "skills/readme-glow-up/SKILL.md",
+      "computedHash": "ab170cf949b1276a89553b16ee6c47df87337955d542524d1932f97944ba9801"
+    }
+  }
+}

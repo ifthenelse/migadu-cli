@@ -9,3 +9,10 @@ args = [
 
 [mcp_servers.github]
 url = "https://api.githubcopilot.com/mcp/"
+
+[[hooks.SessionStart]]
+matcher = 'startup|resume'
+
+[[hooks.SessionStart.hooks]]
+type = 'command'
+command = 'node "$(git rev-parse --show-toplevel)/.claude/hooks/restore-skills.mjs"'

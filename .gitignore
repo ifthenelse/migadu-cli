@@ -25,3 +25,6 @@ xcuserdata/
 .promo/
 docs/gtm-plan.md
 .claude/gtm-planner.local.md
+# Added by create-code-workspace 4.5.1
+.claude/skills/
+.agents/skills/
