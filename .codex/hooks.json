@@ -1,0 +1,24 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node '/Users/andreacollet/Projects/migadu-cli/.codex/hooks/restore-skills.mjs'"
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node '/Users/andreacollet/Projects/migadu-cli/.codex/hooks/restore-skills.mjs'"
+          }
+        ]
+      }
+    ]
+  }
+}
