@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Print the Homebrew formula or the Scoop manifest for a release, from its SHA256SUMS file.
+# Usage: scripts/package-manifests <brew|scoop> <vX.Y.Z> <SHA256SUMS>
+set -euo pipefail
+kind=$1 tag=$2 sums=$3
+ver=${tag#v}
+base="https://github.com/ifthenelse/migadu-cli/releases/download/$tag"
+desc="Cross-platform CLI for the Migadu email hosting API"
+
+sha() { # sha <platform>: hash of that archive, or fail
+  local h; h=$(awk -v f="migadu-$tag-$1.$2" '$2==f {print $1}' "$sums")
+  [ -n "$h" ] || { echo "no checksum for migadu-$tag-$1.$2 in $sums" >&2; exit 1; }
+  echo "$h"
+}
+
+case $kind in
+brew)
+  # assigned first so a missing checksum aborts (exit inside $(...) in a heredoc would not)
+  h_da=$(sha darwin-arm64 tar.gz); h_dx=$(sha darwin-x64 tar.gz); h_la=$(sha linux-arm64 tar.gz); h_lx=$(sha linux-x64 tar.gz)
+  cat <<RB
+class MigaduCli < Formula
+  desc "$desc"
+  homepage "https://github.com/ifthenelse/migadu-cli"
+  version "$ver"
+  license "MIT"
+
+  on_macos do
+    on_arm do
+      url "$base/migadu-$tag-darwin-arm64.tar.gz"
+      sha256 "$h_da"
+    end
+    on_intel do
+      url "$base/migadu-$tag-darwin-x64.tar.gz"
+      sha256 "$h_dx"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "$base/migadu-$tag-linux-arm64.tar.gz"
+      sha256 "$h_la"
+    end
+    on_intel do
+      url "$base/migadu-$tag-linux-x64.tar.gz"
+      sha256 "$h_lx"
+    end
+  end
+
+  def install
+    bin.install Dir["migadu-*/migadu"].first => "migadu"
+  end
+
+  test do
+    assert_match "migadu", shell_output("#{bin}/migadu --help")
+  end
+end
+RB
+  ;;
+scoop)
+  h_w=$(sha windows-x64 zip)
+  cat <<JSON
+{
+    "version": "$ver",
+    "description": "$desc",
+    "homepage": "https://github.com/ifthenelse/migadu-cli",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "$base/migadu-$tag-windows-x64.zip",
+            "hash": "$h_w",
+            "extract_dir": "migadu-$tag-windows-x64"
+        }
+    },
+    "bin": "migadu.exe",
+    "checkver": { "github": "https://github.com/ifthenelse/migadu-cli" },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/ifthenelse/migadu-cli/releases/download/v\$version/migadu-v\$version-windows-x64.zip",
+                "extract_dir": "migadu-v\$version-windows-x64"
+            }
+        }
+    }
+}
+JSON
+  ;;
+*) echo "usage: $0 <brew|scoop> <vX.Y.Z> <SHA256SUMS>" >&2; exit 2 ;;
+esac
