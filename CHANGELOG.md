@@ -6,6 +6,10 @@ User-visible and operationally material changes. Release notes with every commit
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-21
+### Added
+- The release workflow now updates the Homebrew formula and the Scoop manifest after each published release (`scripts/package-manifests`). Needs the `PACKAGERS_TOKEN` secret (see `docs/deployment.md`).
+
 ## [0.7.2] - 2026-12-05
 ### Added
 - Install with Homebrew (`brew install ifthenelse/tap/migadu-cli`) or Scoop (`ifthenelse/scoop-bucket`); README, site and `docs/deployment.md` describe both.

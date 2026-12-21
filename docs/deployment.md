@@ -78,4 +78,10 @@ Notes:
 Windows and Linux binaries are not signed.
 
 ## Package managers
-The Homebrew formula (`ifthenelse/homebrew-tap`, `Formula/migadu-cli.rb`) and the Scoop manifest (`ifthenelse/scoop-bucket`, `bucket/migadu-cli.json`) point at the release archives. They are updated by hand after each release: set the version and copy each archive's hash from `SHA256SUMS`. Scoop's `checkver`/`autoupdate` can do this for the manifest. The tap's `test-bot` CI installs the formula on Linux and both macOS architectures. Nothing here is automated yet.
+After the GitHub release is published, the `packagers` job of `release.yml` regenerates the Homebrew formula (`ifthenelse/homebrew-tap`, `Formula/migadu-cli.rb`) and the Scoop manifest (`ifthenelse/scoop-bucket`, `bucket/migadu-cli.json`) with `scripts/package-manifests` (version, URLs and hashes from the release's `SHA256SUMS`) and pushes each straight to the default branch of its repository. Draft releases are skipped, so publish those packages by running `scripts/package-manifests` yourself. The files are generated whole: edit the script, not the repos.
+
+| Secret | What it must contain |
+| --- | --- |
+| `PACKAGERS_TOKEN` | A fine-grained personal access token with **Contents: Read and write** on `ifthenelse/homebrew-tap` and `ifthenelse/scoop-bucket` only. Set it with `gh secret set PACKAGERS_TOKEN --repo ifthenelse/migadu-cli`. If a branch rule blocks direct pushes, let the token's owner bypass it. |
+
+The tap's `test-bot` CI installs the formula on Linux and both macOS architectures after the push. If a packagers job fails, re-run it from the Actions page; it is idempotent.
