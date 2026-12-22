@@ -84,6 +84,7 @@ You need a [Migadu API key](https://admin.migadu.com/account/api/keys) (the API 
 
 ```sh
 migadu login          # asks for your email and API key (hidden), checks them, saves them
+migadu auth status    # confirms they work
 migadu domains list
 ```
 
@@ -125,7 +126,22 @@ migadu bcc delete audit -d example.org --yes
 migadu api GET /domains/example.org/rewrites -o table
 ```
 
-Run `migadu --help` for every resource and action. Bodies can also come from `--json '{...}'`, `--json @file.json` or `--json -` (stdin).
+Run `migadu help` for every command, the options and examples. Bodies can also come from `--json '{...}'`, `--json @file.json` or `--json -` (stdin).
+
+## Scripts and agents
+
+Run `migadu auth status` first. Results are JSON on stdout, errors and progress go to stderr, and the exit code is `0` on
+success, `1` when a command fails and `2` for unparseable options or no command. Deletes never prompt: without `--yes`
+they refuse and change nothing.
+
+```json
+{
+  "authenticated": true,
+  "api": { "email": "admin@example.org", "credential_source": "OS keychain", "ok": true },
+  "web_session": { "ok": false, "error": "not signed in (only panel commands need it): run `migadu web-login`" },
+  "domain": "example.org"
+}
+```
 
 ## Login and stored credentials
 
@@ -135,7 +151,8 @@ Run `migadu --help` for every resource and action. Bodies can also come from `--
 | `migadu login --email me@example.org --with-key < keyfile` | Non-interactive: the key is read from stdin, never from an argument. |
 | `migadu login --ref 'op://Private/Migadu/credential'` | Stores a password-manager reference instead of the key (`op://`, `bw:`, `pass:`, `keepassxc:`, `keychain:`). |
 | `migadu login -d example.org` | Also stores a default domain (`MIGADU_DOMAIN` and `-d` override it). |
-| `migadu whoami` | Shows the email and where the credential comes from. Never the key. |
+| `migadu auth status` | Checks the API key and the panel session against Migadu. Exit code 1 if the API key does not work. Never prints either secret. |
+| `migadu whoami` | Shows the email and where the credential comes from, without contacting Migadu. Never the key. |
 | `migadu logout` | Deletes the stored credential and config file. |
 
 Where the key is kept: the macOS Keychain (`security`) or the Linux Secret Service (`secret-tool`); the secret is passed on

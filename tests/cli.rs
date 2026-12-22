@@ -210,7 +210,7 @@ fn bad_options_exit_with_code_2() {
     assert_eq!(run_cli(&[], &env(ENV), &h, &FakeExec::new()).code, 2);
     let help = run_cli(&["--help"], &env(ENV), &h, &FakeExec::new());
     assert_eq!(help.code, 0);
-    assert!(help.out[0].starts_with("migadu — Migadu email hosting"));
+    assert!(help.out[0].contains("Migadu email hosting"));
 }
 
 #[test]
@@ -369,4 +369,63 @@ fn expired_web_session_gives_a_clear_error() {
     );
     assert_eq!(r.code, 1);
     assert!(r.stderr().contains("session expired"));
+}
+
+#[test]
+fn help_shows_name_version_and_examples() {
+    for args in [&["help"][..], &["--help"], &["mailboxes", "-h"]] {
+        let r = run_cli(args, &env(&[]), &ok_empty(), &FakeExec::new());
+        assert_eq!(r.code, 0);
+        let text = r.out.join("\n");
+        assert!(text.starts_with(concat!("migadu-cli ", env!("CARGO_PKG_VERSION"))));
+        assert!(text.contains("\nEXAMPLES\n"));
+    }
+}
+
+#[test]
+fn auth_status_verifies_and_never_prints_secrets() {
+    let h = Fake::new(|req| {
+        if req.url.starts_with("https://api.") {
+            json_resp(200, json!({ "domains": [] }))
+        } else {
+            redirect("https://admin.migadu.com/sessions/new")
+        }
+    });
+    let e = env(&[
+        ("MIGADU_EMAIL", "a@x.org"),
+        ("MIGADU_API_KEY", "sekret-key"),
+        ("MIGADU_WEB_COOKIE", "sekret-cookie"),
+    ]);
+    let r = run_cli(&["auth", "status"], &e, &h, &FakeExec::new());
+    assert_eq!(r.code, 0, "{}", r.stderr());
+    let v = r.json();
+    assert_eq!(v["authenticated"], true);
+    assert_eq!(v["api"]["credential_source"], "env MIGADU_API_KEY");
+    assert_eq!(v["web_session"]["ok"], false);
+    assert!(!format!("{}{}", r.out.join(""), r.stderr()).contains("sekret"));
+}
+
+#[test]
+fn auth_status_exits_1_when_missing_or_rejected() {
+    let h = Fake::new(|_| json_resp(401, json!({ "error": "nope" })));
+    let r = run_cli(&["auth", "status"], &env(&[]), &h, &FakeExec::new());
+    assert_eq!(r.code, 1);
+    assert_eq!(r.json()["authenticated"], false);
+    assert!(h.calls.borrow().is_empty());
+    let r = run_cli(&["auth", "status"], &env(ENV), &h, &FakeExec::new());
+    assert_eq!(r.code, 1);
+    assert_eq!(r.json()["api"]["ok"], false);
+}
+
+#[test]
+fn typos_are_reported_before_credentials_are_needed() {
+    for (args, want) in [
+        (&["mailbox", "list"][..], "unknown resource \"mailbox\""),
+        (&["mailboxes"], "usage: migadu mailboxes list|"),
+        (&["auth"], "usage: migadu auth status"),
+    ] {
+        let r = run_cli(args, &env(&[]), &ok_empty(), &FakeExec::new());
+        assert_eq!(r.code, 1);
+        assert!(r.stderr().contains(want), "{}", r.stderr());
+    }
 }
