@@ -403,7 +403,7 @@ const DOMAIN_ACTIONS: &[(&str, &str)] = &[
     ("records", "GET"),
     ("diagnostics", "GET"),
     ("usage", "GET"),
-    ("activate", "POST"),
+    ("activate", "GET"),
 ];
 
 /// Builds a resource's collection path from (domain, mailbox).

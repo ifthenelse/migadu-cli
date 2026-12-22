@@ -9,7 +9,7 @@ Applies to humans and coding agents alike.
 4. Open a pull request: shared and production code enters only through a PR with required checks.
 
 ## Demo GIF
-The README GIF is recorded from `docs/demo.steps` and `docs/demo.tape` with [VHS](https://github.com/charmbracelet/vhs): build the release binary, put it on your `PATH` (`export PATH="$PWD/target/release:$PATH"`), then run `vhs docs/demo.tape`. It only uses commands that need no account (a fake key gets a real 401 from [Migadu](https://www.migadu.com)). Re-record it when messages or output change.
+The README GIF is recorded from `docs/demo.tape` (helpers in `docs/demo.sh`) with [VHS](https://github.com/charmbracelet/vhs), against a real domain whose DNS already points at [Migadu](https://www.migadu.com): build the release binary, put it on your `PATH`, delete the demo mailboxes and aliases if they exist, then run `DEMO_DOMAIN=<your domain> vhs docs/demo.tape`. The domain is shown as `example.org`. Watch the whole GIF for leaks before committing it.
 
 ## Commit convention
 Conventional Commits, see `.gitmessage.txt`: `type(scope)!: description`.
