@@ -6,6 +6,10 @@ User-visible and operationally material changes. Release notes with every commit
 
 ## [Unreleased]
 
+## [0.9.4] - 2026-12-22
+### Fixed
+- Homebrew install and upgrade failed with `TypeError: Pathname.new requires a String`.
+
 ## [0.9.3] - 2026-12-22
 ### Fixed
 - Release workflow: Homebrew and Scoop are updated through a pull request (their `main` rejects direct pushes), and re-running the workflow for an existing release updates them too.
