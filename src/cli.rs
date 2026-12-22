@@ -3,52 +3,102 @@
 use crate::api::{Client, Result};
 use crate::http::Http;
 use crate::login;
-use crate::secrets::{load_credentials, resolve_secret, Exec};
+use crate::secrets::{load_credentials, Exec};
 use crate::store;
 use crate::web::{js_string, Web};
 use crate::weblogin::{self, Launcher, SystemLauncher};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 
-pub const HELP: &str = r#"migadu — Migadu email hosting from your terminal
+pub const HELP: &str = concat!(
+    "migadu-cli ",
+    env!("CARGO_PKG_VERSION"),
+    r#" - Migadu email hosting from your terminal (command: migadu)
 
-Usage: migadu [options] <resource> <action> [args]
+USAGE
+  migadu <command> [action] [args] [options]
 
-  tier                                     plan (needs web-login) and usage
-  catchall get|set [domain]                catchall recipients (admin panel; needs web-login)
-  spam get|set [domain]                    spam filtering (admin panel; needs web-login)
+GETTING STARTED
+  1. migadu login             save your email and API key (from admin.migadu.com/account/api/keys)
+  2. migadu auth status       check that they work
+  3. migadu domains list      see your domains
+  Set a default domain with `migadu login -d example.org` or MIGADU_DOMAIN, and you can leave out -d.
+
+AUTHENTICATION
+  login                       save your email and API key (OS keychain, else owner-only file)
+      --email <addr>            skip the email prompt
+      --with-key                read the key from stdin (for scripts)
+      --ref <reference>         store a password-manager reference instead of the key
+      --no-keychain             use the config file
+      -d <domain>               default domain
+  auth status                 check the API key and panel session; exit 1 if the API key does not work
+  whoami                      email and where the credential comes from, without a network call
+  logout                      forget what login saved
+  web-login                   sign in to the admin panel in a browser (only for panel commands)
+      --browser <name>          chrome|firefox|safari|auto (default auto: the system default)
+  web-logout                  delete the stored panel session and browser profile
+
+EMAIL (REST API)
+  domains      list | get | create | update | records | diagnostics | usage | activate  [name]
+  mailboxes    list | get | create | update | delete  [id]
+  aliases      list | get | create | update | delete  [id]
+  rewrites     list | get | create | update | delete  [id]
+  identities   list | get | create | update | delete  <mailbox> [id]
+  forwardings  list | get | create | update | delete  <mailbox> [id]
+  api          <METHOD> <path>      raw call to any Migadu API endpoint
+
+ADMIN PANEL (run `migadu web-login` first)
+  tier                              plan and usage (usage alone works with just the API key)
+  catchall     get | set  [domain]  catchall recipients: -f destinations=a@x.org,b@x.org
+  spam         get | set  [domain]  spam filtering: -f key=value
       keys: aggressiveness (3 permissive, 2 suspicious, 0 moderate, -2 aggressive, -3 paranoid),
-      subject_rewriting, junk_subject_keyword, sender_denylist, sender_junklist, sender_allowlist,
-      allowlist_precedence, recipient_denylist
-  bcc list|create|update|delete            bcc captures (admin panel; needs web-login)
-  domains  list|get|create|update|records|diagnostics|usage|activate [name]
-  mailboxes|aliases|rewrites  list|get|create|update|delete [id]
-  identities|forwardings      list|get|create|update|delete <mailbox> [id]
-  web-login                                sign in to the admin panel in Chrome/Edge/Brave, Firefox or Safari; stores the session
-  web-logout                               delete the stored panel session and browser profile
-  api <METHOD> <path>                      raw call to any Migadu API endpoint
-  login                                    save your email and API key (keychain, else owner-only file)
-      --email <addr>      skip the prompt        --with-key       read the key from stdin (scripts)
-      --ref <reference>   store a password-manager reference instead of the key
-      --no-keychain       use the config file     -d <domain>      default domain
-  logout                                   forget what login saved
-  whoami                                   email and where the credential comes from (never the key)
+            subject_rewriting, junk_subject_keyword, sender_denylist, sender_junklist,
+            sender_allowlist, allowlist_precedence, recipient_denylist
+  bcc          list | create | update <address> | delete <address>
+      fields: -f address= -f destination= -f direction=incoming|outgoing|all
 
-Options:
-  -d, --domain <name>     domain (or MIGADU_DOMAIN)
-  -f, --field k=v         body field (repeatable); k:=<json> for numbers/booleans/arrays
-      --json <obj|@file|->  full JSON body
-      --browser <name>    web-login browser: chrome|firefox|safari|auto (default auto: the system default)
-  -y, --yes               confirm delete
-  -o, --output json|table output format (default json)
-  -h, --help
-  -V, --version
+OPTIONS
+  -d, --domain <name>         domain to act on (or MIGADU_DOMAIN)
+  -f, --field k=v             body field, repeatable; k:=<json> for numbers, booleans and arrays
+      --json <obj|@file|->    full JSON body: inline, from a file, or from stdin
+  -y, --yes                   confirm a delete or clear
+  -o, --output json|table     output format (default json)
+  -h, --help                  show this help (also: migadu help)
+  -V, --version               show the version
 
-Panel commands use a session cookie: MIGADU_WEB_COOKIE, else MIGADU_WEB_COOKIE_REF, else the one `migadu web-login`
-stored (in MIGADU_CONFIG_DIR, default ~/.config/migadu).
-Credentials, first match wins: MIGADU_EMAIL with MIGADU_API_KEY, then MIGADU_API_KEY_REF, then `migadu login`.
-  References (op://vault/item/field | bw:<item> | pass:<name> | keepassxc:<db>#<entry> | keychain:<service>)
-"#;
+CREDENTIALS (first match wins)
+  API:    MIGADU_EMAIL + MIGADU_API_KEY, then MIGADU_API_KEY_REF, then `migadu login`
+  Panel:  MIGADU_WEB_COOKIE, then MIGADU_WEB_COOKIE_REF, then `migadu web-login`
+  References: op://vault/item/field, bw:<item>, pass:<name>, keepassxc:<db>#<entry>, keychain:<service>
+  Config directory: MIGADU_CONFIG_DIR (default: your OS config directory, e.g. ~/.config/migadu)
+
+SCRIPTS AND AGENTS
+  Results go to stdout as JSON; errors and progress go to stderr.
+  Exit codes: 0 success, 1 command failed, 2 bad options or no command.
+  Deletes never prompt: without --yes they refuse and change nothing.
+  Run `migadu auth status` first. It never prints the API key or cookie.
+
+EXAMPLES
+  # Sign in from a script, with the key in $KEY
+  printf '%s' "$KEY" | migadu login --email admin@example.org --with-key
+
+  # List mailboxes as a table
+  migadu mailboxes list -d example.org -o table
+
+  # Create a mailbox (:= sends a boolean, = sends text)
+  migadu mailboxes create -d example.org -f local_part=alice -f name=Alice \
+      -f password='<secret>' -f may_send:=true
+
+  # Forward a mailbox elsewhere
+  migadu forwardings create alice -d example.org -f address=alice@example.net
+
+  # Check a domain's DNS setup
+  migadu domains records example.org
+  migadu domains diagnostics example.org
+
+  # Delete an alias
+  migadu aliases delete info -d example.org --yes"#
+);
 
 /// Everything with a side effect the program needs besides the network and process spawning.
 pub struct Io<'a> {
@@ -266,6 +316,14 @@ fn table(data: &Value) -> String {
     lines.join("\n")
 }
 
+fn render(data: &Value, output: &str) -> String {
+    if output == "table" {
+        table(data)
+    } else {
+        serde_json::to_string_pretty(data).unwrap_or_default()
+    }
+}
+
 /// Plan names are not documented in the API; surface any plan/tier-looking fields.
 fn find_plan_fields(v: &Value, path: &str, out: &mut Map<String, Value>) {
     let entries: Vec<(String, &Value)> = match v {
@@ -369,10 +427,6 @@ fn resource(res: &str) -> Option<(PathFn, bool)> {
     })
 }
 
-fn nonempty(env: &HashMap<String, String>, k: &str) -> Option<String> {
-    env.get(k).filter(|s| !s.is_empty()).cloned()
-}
-
 /// Run the CLI. Returns the process exit code.
 pub fn run(
     argv: &[String],
@@ -397,7 +451,7 @@ pub fn run_with(
     let o = match parse_args(argv) {
         Ok(o) => o,
         Err(e) => {
-            (io.err)(&e);
+            (io.err)(&format!("{e} (run `migadu help`)"));
             return 2;
         }
     };
@@ -406,9 +460,18 @@ pub fn run_with(
         return 0;
     }
     let res = o.pos.first().cloned();
-    if o.help || res.is_none() {
-        (io.out)(HELP.trim_end_matches('\n'));
+    if o.help || matches!(res.as_deref(), None | Some("help")) {
+        (io.out)(HELP);
         return if res.is_some() || o.help { 0 } else { 2 };
+    }
+    if res.as_deref() == Some("auth") {
+        if o.pos.get(1).map(String::as_str) != Some("status") {
+            (io.err)("error: usage: migadu auth status");
+            return 1;
+        }
+        let (status, ok) = login::status(env, http, exec);
+        (io.out)(&render(&status, &o.output));
+        return if ok { 0 } else { 1 };
     }
     let result = match res.as_deref() {
         Some("web-login") => weblogin::web_login(
@@ -440,12 +503,7 @@ pub fn run_with(
     };
     match result {
         Ok(result) => {
-            let text = if o.output == "table" {
-                table(&result)
-            } else {
-                serde_json::to_string_pretty(&result).unwrap_or_default()
-            };
-            (io.out)(&text);
+            (io.out)(&render(&result, &o.output));
             0
         }
         Err(e) => {
@@ -467,21 +525,24 @@ fn dispatch(
     let mut rest: Vec<String> = o.pos.iter().skip(2).cloned().collect();
     let is_web = matches!(res, "tier" | "catchall" | "spam" | "bcc");
 
+    // Typos are reported before asking for credentials.
+    let verbs = match res {
+        "domains" => Some("list|get|create|update|records|diagnostics|usage|activate [name]"),
+        "mailboxes" | "aliases" | "rewrites" => Some("list|get|create|update|delete [id]"),
+        "identities" | "forwardings" => Some("list|get|create|update|delete <mailbox> [id]"),
+        _ if is_web || res == "api" => None,
+        _ => return Err(format!("unknown resource \"{res}\" (run `migadu help`)")),
+    };
+    if let (Some(verbs), None) = (verbs, action) {
+        return Err(format!("usage: migadu {res} {verbs}"));
+    }
+
     let cookie = if is_web {
-        match nonempty(env, "MIGADU_WEB_COOKIE") {
-            Some(c) => Some(c),
-            None => match nonempty(env, "MIGADU_WEB_COOKIE_REF") {
-                Some(r) => Some(resolve_secret(&r, exec, std::env::consts::OS)?),
-                None => weblogin::read_stored(env),
-            },
-        }
+        login::web_cookie(env, exec)?
     } else {
         None
     };
-    let web = cookie
-        .as_deref()
-        .filter(|c| !c.is_empty())
-        .map(|c| Web::new(c, http));
+    let web = cookie.as_ref().map(|(c, _)| Web::new(c, http));
     // `tier` may run on the web cookie alone; everything else needs API credentials.
     let creds = match load_credentials(env, exec) {
         Ok(c) => Some(c),
@@ -612,7 +673,7 @@ fn dispatch(
         "domains" => {
             let client = api()?;
             let name = rest.first().cloned();
-            let action = action.unwrap_or("undefined");
+            let action = action.unwrap_or_default();
             match (action, name) {
                 ("list", _) => client.request("GET", "/domains", None),
                 ("create", _) => client.request("POST", "/domains", body.as_ref()),
@@ -634,7 +695,7 @@ fn dispatch(
                 return Err(format!("unknown resource \"{res}\""));
             };
             let client = api()?;
-            let action = action.unwrap_or("undefined");
+            let action = action.unwrap_or_default();
             let mailbox = if scoped {
                 if rest.is_empty() {
                     return Err(format!("usage: migadu {res} {action} <mailbox> [id]"));

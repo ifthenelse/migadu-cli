@@ -1,6 +1,6 @@
 # Functional specification
 
-What `migadu` does, as observed from the command line. Version 0.3.x. For internals see
+What `migadu` does, as observed from the command line. Version 0.9.x. For internals see
 [architecture](../architecture.md); for the panel forms see [web-panel](../web-panel.md).
 
 ## Invocation
@@ -9,6 +9,7 @@ migadu [options] <resource> <action> [args]
 ```
 Exit codes: `0` success, `1` any failure while running a command (API, panel, credentials, missing arguments, refusing a delete),
 `2` unparseable options or no command at all.
+An unknown command, or a resource without an action, is reported before any credential is read.
 Errors are one line on stderr, `error: <message>`. Output on stdout is JSON by default.
 
 ## Global options
@@ -19,7 +20,7 @@ Errors are one line on stderr, `error: <message>`. Output on stdout is JSON by d
 | `--json <obj\|@file\|->` | Full JSON body: inline, from a file, or from stdin. `-f` fields are merged on top. |
 | `-y, --yes` | Confirms a delete or a clearing action. Without it the command refuses. |
 | `-o, --output json\|table` | Output format. `table` shows up to six scalar columns. |
-| `-h, --help` | Print usage. |
+| `-h, --help` | Print the guide: name, version, commands, options and examples. Same as `migadu help`. |
 | `-V, --version` | Print `migadu <version>` and exit; needs no credentials. |
 
 ## Configuration
@@ -28,15 +29,23 @@ Errors are one line on stderr, `error: <message>`. Output on stdout is JSON by d
 | `MIGADU_EMAIL` | for REST commands, unless stored by `migadu login` | Account email used for Basic auth. |
 | `MIGADU_API_KEY` | one of these three | API key in the environment. Wins over everything. |
 | `MIGADU_API_KEY_REF` | one of these three | Password-manager reference for the API key. Wins over the stored credential. |
-| `MIGADU_CONFIG_DIR` | no | Directory of the config written by `login`. Default: `$XDG_CONFIG_HOME/migadu` or `~/.config/migadu`, `~/Library/Application Support/migadu`, `%APPDATA%\migadu`. |
-
-`migadu login [--email e] [--with-key | --ref r] [--no-keychain] [-d domain]` verifies the credentials with `GET /domains`
-and stores them (OS keychain via stdin, else `config.json` mode 0600). `migadu whoami` prints the email and the credential
-source, never the key. `migadu logout` removes the keychain entry and the config. Neither needs the other credentials set.
+| `MIGADU_CONFIG_DIR` | no | Directory of the config written by `login` and of the `web-login` cookie. Default: `$XDG_CONFIG_HOME/migadu` or `~/.config/migadu`, `~/Library/Application Support/migadu`, `%APPDATA%\migadu`. |
 | `MIGADU_DOMAIN` | no | Default domain for `-d`. |
 | `MIGADU_WEB_COOKIE` | for panel commands | The `Cookie` header from a signed-in admin.migadu.com session. |
 | `MIGADU_WEB_COOKIE_REF` | alternative | Password-manager reference for that cookie. |
-| `MIGADU_CONFIG_DIR` | no | Config directory for the cookie stored by `migadu web-login` (default `~/.config/migadu`). Precedence: `MIGADU_WEB_COOKIE`, `_REF`, stored. |
+
+Panel cookie precedence: `MIGADU_WEB_COOKIE`, `MIGADU_WEB_COOKIE_REF`, then the one stored by `web-login`.
+
+## Credential commands
+`migadu login [--email e] [--with-key | --ref r] [--no-keychain] [-d domain]` verifies the credentials with `GET /domains`
+and stores them (OS keychain via stdin, else `config.json` mode 0600). `migadu whoami` prints the email and the credential
+source without contacting Migadu, never the key. `migadu logout` removes the keychain entry and the config. None of them needs
+credentials set beforehand.
+
+`migadu auth status` prints `authenticated`, `api` (`ok`, `email`, `credential_source`, `error`), `web_session` (`ok`,
+`source`, `error`) and `domain`. It checks the API key with `GET /domains` and, when there is a cookie, the panel session by
+reading the plan page. Exit code `0` if the API key works, else `1`; the report is printed either way. The panel session
+does not affect the exit code. Neither the key nor the cookie is printed.
 
 Reference forms: `op://vault/item/field` (1Password), `bw:<item>` (Bitwarden), `pass:<name>`,
 `keepassxc:<file.kdbx>#<entry>`, `keychain:<service>` (macOS `security`, Linux `secret-tool`; not on Windows).
