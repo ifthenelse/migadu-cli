@@ -47,7 +47,7 @@ class MigaduCli < Formula
   end
 
   def install
-    bin.install Dir["migadu-*/migadu"].first => "migadu"
+    bin.install "migadu" # Homebrew already enters the archive's single top directory
   end
 
   test do
