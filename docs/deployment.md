@@ -82,6 +82,6 @@ After the GitHub release is published, the `packagers` job of `release.yml` rege
 
 | Secret | What it must contain |
 | --- | --- |
-| `PACKAGERS_TOKEN` | A fine-grained personal access token with **Contents: Read and write** on `ifthenelse/homebrew-tap` and `ifthenelse/scoop-bucket` only. Set it with `gh secret set PACKAGERS_TOKEN --repo ifthenelse/migadu-cli`. If a branch rule blocks direct pushes, let the token's owner bypass it. |
+| `PACKAGERS_TOKEN` | A fine-grained personal access token with **Contents** and **Pull requests: Read and write** on `ifthenelse/homebrew-tap` and `ifthenelse/scoop-bucket` only. Set it with `gh secret set PACKAGERS_TOKEN --repo ifthenelse/migadu-cli`. The job opens a pull request in each and squash-merges it, so branch protection stays on. |
 
-The tap's `test-bot` CI installs the formula on Linux and both macOS architectures after the push. If a packagers job fails, re-run it from the Actions page; it is idempotent.
+The tap's `test-bot` CI installs the formula on Linux and both macOS architectures after the push. If a packagers job fails, run the Release workflow again: it skips the build and only updates the package repos.
