@@ -4,7 +4,7 @@ One canonical location for the current architecture. Business intent is in [`int
 in [`adr/`](adr/); behaviour is in the [functional specification](specifications/functional-spec.md).
 
 ## System context
-`migadu` is a command-line program run by one person on their own machine (or in CI). It talks to two Migadu
+`migadu` is a command-line program run by one person on their own machine (or in CI). It talks to two [Migadu](https://www.migadu.com)
 endpoints and, optionally, to a local password-manager program:
 
 ```

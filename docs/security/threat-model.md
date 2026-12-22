@@ -1,7 +1,7 @@
 # Threat model
 
 Update when architecture or exposure changes. Scope: the CLI process on a user's machine, the credentials it handles,
-and the release pipeline. Migadu's own systems are out of scope.
+and the release pipeline. [Migadu](https://www.migadu.com)'s own systems are out of scope.
 
 | Asset | Actor | Entry point | Trust boundary | Abuse case | Mitigation | Residual risk |
 | --- | --- | --- | --- | --- | --- | --- |

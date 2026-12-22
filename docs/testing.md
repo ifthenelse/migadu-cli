@@ -3,7 +3,7 @@
 ## Strategy
 Everything is tested offline. `main` receives its collaborators as arguments (`fetchImpl`, `exec`, `out`, `err`,
 `stdin`, `env`), so tests run the real CLI against a fake `fetch` and fake vendor commands. No test needs a network,
-a password manager or a Migadu account.
+a password manager or a [Migadu](https://www.migadu.com) account.
 
 Covered:
 - **Command mapping:** each resource and action produces the right method, path and body, with Basic auth.

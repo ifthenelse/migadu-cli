@@ -8,14 +8,14 @@
 
 # migadu-cli
 
-The maintained command line for [Migadu](https://www.migadu.com) email hosting: new project, new mailboxes, done in the terminal on Windows, macOS and Linux, with your API key pulled from your password manager and never stored in a file.
+The maintained command line for [Migadu](https://www.migadu.com) email hosting: new project, new mailboxes, done in the terminal on Windows, macOS and Linux, with your API key kept in your OS keychain or password manager.
 
 [![CI](https://github.com/ifthenelse/migadu-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/ifthenelse/migadu-cli/actions/workflows/ci.yml)
 [![Security](https://github.com/ifthenelse/migadu-cli/actions/workflows/security.yml/badge.svg)](https://github.com/ifthenelse/migadu-cli/actions/workflows/security.yml)
 [![Release](https://img.shields.io/github/v/release/ifthenelse/migadu-cli)](https://github.com/ifthenelse/migadu-cli/releases/latest)
 [![License](https://img.shields.io/github/license/ifthenelse/migadu-cli)](LICENSE)
 
-[Install](#install) · [Quickstart](#quickstart) · [Usage](#usage) · [Password managers](#password-managers) · [Configuration](#configuration) · [Contributing](#contributing)
+[Install](#install) · [Usage examples](#usage-examples) · [Password managers](#password-managers) · [Configuration](#configuration) · [Contributing](#contributing)
 
 Migadu's admin panel is great for one mailbox and slow for forty. `migadu` wraps the Migadu REST API so domains, mailboxes, aliases, identities, forwardings and rewrites are scriptable, and the API key never has to sit in a dotfile. It ships as one small native binary (about 1.4 MB, written in Rust) and is not an official Migadu product.
 
@@ -33,52 +33,110 @@ Migadu's admin panel is great for one mailbox and slow for forty. `migadu` wraps
 
 ## Install
 
-### Package managers
+`migadu` is one native binary with nothing else to install. Under each system, the methods are listed from the most
+common to the least common.
 
-| System | Command |
-| --- | --- |
-| macOS, Linux (Homebrew) | `brew install ifthenelse/tap/migadu-cli` |
-| Windows (Scoop) | `scoop bucket add ifthenelse https://github.com/ifthenelse/scoop-bucket` then `scoop install migadu-cli` |
+[macOS](#macos) · [Linux](#linux) · [Windows](#windows)
 
-Both install the prebuilt binary from the release below (the macOS one is signed and notarized). The formula lives in
-[ifthenelse/homebrew-tap](https://github.com/ifthenelse/homebrew-tap), the manifest in
-[ifthenelse/scoop-bucket](https://github.com/ifthenelse/scoop-bucket).
+### macOS
 
-### Download a release
-
-Pick the archive for your system from the [latest release](https://github.com/ifthenelse/migadu-cli/releases/latest).
-Each one holds the `migadu` binary, `LICENSE` and `README.md`.
-
-| System | Archive |
-| --- | --- |
-| macOS, Apple silicon | `migadu-<version>-darwin-arm64.tar.gz` |
-| macOS, Intel | `migadu-<version>-darwin-x64.tar.gz` |
-| Linux, x86-64 | `migadu-<version>-linux-x64.tar.gz` |
-| Linux, Arm64 | `migadu-<version>-linux-arm64.tar.gz` |
-| Windows, x86-64 | `migadu-<version>-windows-x64.zip` |
-
-macOS and Linux (replace the version and the system name from the table):
+**1. Homebrew** (Apple silicon and Intel)
 
 ```sh
-VERSION=v0.7.1
-SYSTEM=darwin-arm64
-curl -fLO "https://github.com/ifthenelse/migadu-cli/releases/download/$VERSION/migadu-$VERSION-$SYSTEM.tar.gz"
-curl -fLO "https://github.com/ifthenelse/migadu-cli/releases/download/$VERSION/SHA256SUMS"
-shasum -a 256 -c SHA256SUMS --ignore-missing   # on Linux: sha256sum -c SHA256SUMS --ignore-missing
-tar -xzf "migadu-$VERSION-$SYSTEM.tar.gz"
-sudo install "migadu-$VERSION-$SYSTEM/migadu" /usr/local/bin/migadu
-migadu --help
+brew install ifthenelse/tap/migadu-cli
 ```
 
-From v0.7.0 the macOS binaries are signed with a Developer ID certificate and notarized by Apple. For older releases, if
-macOS blocks the unsigned binary, clear the flag with `xattr -d com.apple.quarantine /usr/local/bin/migadu`.
+**2. Download the release** (signed and notarized by Apple from v0.7.0)
 
-Windows (PowerShell): download the `.zip`, check it with `Get-FileHash <file> -Algorithm SHA256` against `SHA256SUMS`,
-extract it, and put the folder with `migadu.exe` on your `PATH`.
+```sh
+VERSION=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/ifthenelse/migadu-cli/releases/latest)
+VERSION=${VERSION##*/}
+SYSTEM=darwin-arm64   # Intel Macs: darwin-x64
+curl -fLO "https://github.com/ifthenelse/migadu-cli/releases/download/$VERSION/migadu-$VERSION-$SYSTEM.tar.gz"
+curl -fLO "https://github.com/ifthenelse/migadu-cli/releases/download/$VERSION/SHA256SUMS"
+shasum -a 256 -c SHA256SUMS --ignore-missing
+tar -xzf "migadu-$VERSION-$SYSTEM.tar.gz"
+sudo install "migadu-$VERSION-$SYSTEM/migadu" /usr/local/bin/migadu
+```
 
-To build it yourself, with [Rust](https://rustup.rs) 1.85 or newer: `git clone https://github.com/ifthenelse/migadu-cli && cd migadu-cli && cargo build --release` (the binary is `target/release/migadu`). It is not published on crates.io.
+**3. [Build from source](#build-from-source)**
 
-## Quickstart
+### Linux
+
+**1. Homebrew** (x86-64 and Arm64)
+
+```sh
+brew install ifthenelse/tap/migadu-cli
+```
+
+**2. Download the release**
+
+```sh
+VERSION=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/ifthenelse/migadu-cli/releases/latest)
+VERSION=${VERSION##*/}
+SYSTEM=linux-x64   # Arm64: linux-arm64
+curl -fLO "https://github.com/ifthenelse/migadu-cli/releases/download/$VERSION/migadu-$VERSION-$SYSTEM.tar.gz"
+curl -fLO "https://github.com/ifthenelse/migadu-cli/releases/download/$VERSION/SHA256SUMS"
+sha256sum -c SHA256SUMS --ignore-missing
+tar -xzf "migadu-$VERSION-$SYSTEM.tar.gz"
+sudo install "migadu-$VERSION-$SYSTEM/migadu" /usr/local/bin/migadu
+```
+
+**3. [Build from source](#build-from-source)**
+
+### Windows
+
+**1. Scoop** (x86-64)
+
+```powershell
+scoop bucket add ifthenelse https://github.com/ifthenelse/scoop-bucket
+scoop install migadu-cli
+```
+
+**2. Download the release** (PowerShell)
+
+```powershell
+$v = (Invoke-RestMethod https://api.github.com/repos/ifthenelse/migadu-cli/releases/latest).tag_name
+$name = "migadu-$v-windows-x64"
+$base = "https://github.com/ifthenelse/migadu-cli/releases/download/$v"
+Invoke-WebRequest "$base/$name.zip" -OutFile "$name.zip"
+Invoke-WebRequest "$base/SHA256SUMS" -OutFile SHA256SUMS
+$want = ((Select-String SHA256SUMS -SimpleMatch "$name.zip").Line -split '\s+')[0]
+if ((Get-FileHash "$name.zip").Hash -ne $want) { throw "checksum mismatch" }
+Expand-Archive "$name.zip" -DestinationPath "$env:LOCALAPPDATA\Programs"
+$path = [Environment]::GetEnvironmentVariable('Path', 'User')
+[Environment]::SetEnvironmentVariable('Path', "$path;$env:LOCALAPPDATA\Programs\$name", 'User')
+```
+
+Open a new terminal afterwards so the updated `Path` applies.
+
+**3. [Build from source](#build-from-source)**
+
+### Build from source
+
+You need [Git](https://git-scm.com) and [Rust](https://rustup.rs) 1.85 or newer.
+
+```sh
+git clone https://github.com/ifthenelse/migadu-cli
+cd migadu-cli
+cargo build --release
+```
+
+The binary is `target/release/migadu` (`migadu.exe` on Windows). It is not published on crates.io.
+
+### Check the installation
+
+```sh
+migadu --version
+```
+
+All archives and their checksums are on the [latest release](https://github.com/ifthenelse/migadu-cli/releases/latest).
+This page describes the `main` branch: `migadu help` and `migadu auth status` need version 0.9.0 or newer, and a package
+manager or release can still be older. On an older version use `migadu --help` and `migadu whoami`.
+
+## Usage examples
+
+### First run
 
 You need a [Migadu API key](https://admin.migadu.com/account/api/keys) (the API is not available on the Micro plan).
 
@@ -92,16 +150,19 @@ You should see the JSON list of domains on your account. No environment variable
 the OS keychain (macOS, Linux with `secret-tool`) or, when there is none, in an owner-only config file. See
 [Login and stored credentials](#login-and-stored-credentials). Environment variables still work and take precedence.
 
-## Usage
+### Everyday tasks
+
+Values use `=` for text and `:=` for numbers, booleans and arrays. Add `-o table` to any list for a table.
 
 ```sh
-# Plan and usage information
-migadu tier
-
-# Mailboxes (typed values use :=, plain strings use =)
-migadu mailboxes list -d example.org
-migadu mailboxes create -d example.org -f local_part=alice -f name=Alice -f password=<secret> -f may_send:=true
+# Mailboxes
+migadu mailboxes list -d example.org -o table
+migadu mailboxes create -d example.org -f local_part=alice -f name=Alice -f password='<secret>' -f may_send:=true
 migadu mailboxes delete alice -d example.org --yes
+
+# Aliases and forwardings
+migadu aliases create -d example.org -f local_part=info -f destinations=alice@example.org
+migadu forwardings create alice -d example.org -f address=alice@example.net
 
 # Onboard a domain
 migadu domains create -f name=example.org
@@ -109,15 +170,13 @@ migadu domains records example.org
 migadu domains diagnostics example.org
 migadu domains activate example.org
 
-# Catchall recipients (admin panel; run `migadu web-login` once first)
+# Plan and usage information
+migadu tier
+
+# Admin panel commands (run `migadu web-login` once first)
 migadu catchall get example.org
 migadu catchall set example.org -f destinations=alice@example.org,bob@example.org
-
-# Spam filtering (admin panel). aggressiveness: 3 permissive, 2 suspicious, 0 moderate, -2 aggressive, -3 paranoid
-migadu spam get example.org
 migadu spam set example.org -f aggressiveness=-2 -f subject_rewriting:=true -f sender_denylist=spam@bad.example
-
-# Bcc captures (admin panel)
 migadu bcc create -d example.org -f address=audit -f destination=archive -f direction=incoming
 migadu bcc list -d example.org
 migadu bcc delete audit -d example.org --yes
@@ -126,7 +185,9 @@ migadu bcc delete audit -d example.org --yes
 migadu api GET /domains/example.org/rewrites -o table
 ```
 
-Run `migadu help` for every command, the options and examples. Bodies can also come from `--json '{...}'`, `--json @file.json` or `--json -` (stdin).
+`spam` aggressiveness is `3` permissive, `2` suspicious, `0` moderate, `-2` aggressive, `-3` paranoid. Run
+`migadu help` for every command and option. Bodies can also come from `--json '{...}'`, `--json @file.json` or
+`--json -` (stdin).
 
 ## Scripts and agents
 

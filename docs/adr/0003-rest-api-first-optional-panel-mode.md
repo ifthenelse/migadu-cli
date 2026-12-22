@@ -4,7 +4,7 @@
 - Date: 2026-11-24
 
 ## Context
-Migadu's REST API (documented as early beta) covers mailboxes, aliases, rewrites, identities, forwardings and domains.
+[Migadu](https://www.migadu.com)'s REST API (documented as early beta) covers mailboxes, aliases, rewrites, identities, forwardings and domains.
 It does not return the plan name and does not expose catchall, spam filtering or Bcc captures. The admin panel is
 server-rendered HTML with CSRF-protected forms and no JSON endpoints.
 
