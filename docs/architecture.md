@@ -52,6 +52,7 @@ CLI testable without network or processes.
    The CLI fetches the HTML page, reads the form with its CSRF token, changes only the requested fields, POSTs it
    (using `_method=put` or `delete` as the panel does), then re-reads the page and fails loudly if the change did not apply.
 4. **Raw call** (`migadu api GET /domains`): any method and path on the REST API, for endpoints the CLI does not wrap.
+5. **Status check** (`migadu auth status`, `login.rs`): resolves both credentials, calls `GET /domains` and reads the panel plan page, and reports which work and where each came from, never the secrets.
 
 Contracts: the REST API is Migadu's own (`https://api.migadu.com/v1`). The panel contract is observed, not published;
 the mapped forms are in [`web-panel.md`](web-panel.md).

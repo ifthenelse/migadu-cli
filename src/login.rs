@@ -1,10 +1,12 @@
-//! `migadu login`, `logout` and `whoami`: keep the credential in a per-user store instead of the environment.
+//! `migadu login`, `logout`, `whoami` and `auth status`: keep the credential in a per-user store instead of the environment.
 
 use crate::api::{Client, Result};
 use crate::cli::Io;
 use crate::http::Http;
 use crate::secrets::{first_line, load_credentials, resolve_secret, Exec};
 use crate::store::{self, Stored};
+use crate::web::Web;
+use crate::weblogin;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
@@ -138,10 +140,61 @@ pub fn logout(env: &HashMap<String, String>, exec: &dyn Exec) -> Result<Value> {
 
 pub fn whoami(env: &HashMap<String, String>, exec: &dyn Exec) -> Result<Value> {
     let c = load_credentials(env, exec)?;
-    let domain = env
-        .get("MIGADU_DOMAIN")
+    let domain = default_domain(env);
+    Ok(json!({ "email": c.email, "credential_source": c.source, "domain": domain }))
+}
+
+/// The panel session cookie and where it came from: env, env reference, then `web-login`.
+pub fn web_cookie(
+    env: &HashMap<String, String>,
+    exec: &dyn Exec,
+) -> Result<Option<(String, &'static str)>> {
+    let var = |k: &str| env.get(k).filter(|s| !s.is_empty());
+    let found = if let Some(c) = var("MIGADU_WEB_COOKIE") {
+        Some((c.clone(), "env MIGADU_WEB_COOKIE"))
+    } else if let Some(r) = var("MIGADU_WEB_COOKIE_REF") {
+        let c = resolve_secret(r, exec, std::env::consts::OS)?;
+        Some((c, "env MIGADU_WEB_COOKIE_REF"))
+    } else {
+        weblogin::read_stored(env).map(|c| (c, "stored by web-login"))
+    };
+    Ok(found.filter(|(c, _)| !c.is_empty()))
+}
+
+/// `auth status`: check both credentials against Migadu. The flag is whether the API key works.
+/// Neither the key nor the cookie is ever part of the report.
+pub fn status(env: &HashMap<String, String>, http: &dyn Http, exec: &dyn Exec) -> (Value, bool) {
+    let (api, ok) = match load_credentials(env, exec) {
+        Ok(c) => {
+            let mut api = json!({ "email": c.email, "credential_source": c.source });
+            let check = Client::new(&c.email, &c.api_key, http).request("GET", "/domains", None);
+            let ok = check.is_ok();
+            api["ok"] = json!(ok);
+            if let Err(e) = check {
+                api["error"] = json!(e);
+            }
+            (api, ok)
+        }
+        Err(e) => (json!({ "ok": false, "error": e }), false),
+    };
+    let web = match web_cookie(env, exec) {
+        Ok(Some((cookie, source))) => match Web::new(&cookie, http).plan() {
+            Ok(_) => json!({ "ok": true, "source": source }),
+            Err(e) => json!({ "ok": false, "source": source, "error": e }),
+        },
+        Ok(None) => {
+            json!({ "ok": false, "error": "not signed in (only panel commands need it): run `migadu web-login`" })
+        }
+        Err(e) => json!({ "ok": false, "error": e }),
+    };
+    let domain = default_domain(env);
+    let report = json!({ "authenticated": ok, "api": api, "web_session": web, "domain": domain });
+    (report, ok)
+}
+
+fn default_domain(env: &HashMap<String, String>) -> Option<String> {
+    env.get("MIGADU_DOMAIN")
         .filter(|s| !s.is_empty())
         .cloned()
-        .or_else(|| store::read(env).ok().flatten().and_then(|s| s.domain));
-    Ok(json!({ "email": c.email, "credential_source": c.source, "domain": domain }))
+        .or_else(|| store::read(env).ok().flatten().and_then(|s| s.domain))
 }

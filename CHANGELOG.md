@@ -6,6 +6,15 @@ User-visible and operationally material changes. Release notes with every commit
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-22
+### Added
+- `migadu auth status` checks the API key and the panel session without printing either; exit code 1 if the API key does not work.
+- `migadu help` (same as `--help`).
+
+### Changed
+- The help text shows the name and version, is grouped into sections, and ends with examples.
+- Unknown commands and missing actions are reported before any credential is needed, and list what is accepted. Option errors point to `migadu help`.
+
 ## [0.8.0] - 2026-12-21
 ### Added
 - The release workflow now updates the Homebrew formula and the Scoop manifest after each published release (`scripts/package-manifests`). Needs the `PACKAGERS_TOKEN` secret (see `docs/deployment.md`).
