@@ -10,6 +10,7 @@ User-visible and operationally material changes. Release notes with every commit
 ### Changed
 - README: installation steps per operating system, most common method first, followed by usage examples; the download commands pick the latest release. The site follows the same order.
 - Documents link to Migadu where they first name it.
+- Project site: a dark, dot-matrix Alpine landscape with stars replaces the ASCII-token background.
 
 ## [0.9.0] - 2026-12-22
 ### Added
