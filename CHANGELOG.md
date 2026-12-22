@@ -6,6 +6,13 @@ User-visible and operationally material changes. Release notes with every commit
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-22
+### Fixed
+- `migadu domains activate` sends `GET`, as the Migadu API expects; it returned HTTP 404 before.
+
+### Changed
+- README GIF: a recording of a real domain set-up (activation, mailboxes, aliases), with the domain shown as `example.org`.
+
 ## [0.9.1] - 2026-12-22
 ### Changed
 - README: installation steps per operating system, most common method first, followed by usage examples; the download commands pick the latest release. The site follows the same order.

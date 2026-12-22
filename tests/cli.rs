@@ -163,7 +163,7 @@ fn domain_actions_map_to_endpoints() {
     let calls = h.calls.borrow();
     assert_eq!(
         (calls[0].method.as_str(), calls[0].url.as_str()),
-        ("POST", "https://api.migadu.com/v1/domains/x.org/activate")
+        ("GET", "https://api.migadu.com/v1/domains/x.org/activate")
     );
 }
 
