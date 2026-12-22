@@ -3,7 +3,7 @@
 Durable statement of intent. It is not a requirements backlog.
 
 ## Business problem
-Migadu hosts email for many small projects, but it has no official command line, and its REST API is documented as
+[Migadu](https://www.migadu.com) hosts email for many small projects, but it has no official command line, and its REST API is documented as
 early beta and leaves out several settings (plan, catchall, spam filtering, Bcc captures). People who set up a new
 project, or run many domains, must click through the admin panel or hand-write `curl` calls. The only dedicated CLI
 (jacksonrakena/migadu-cli) was archived in December 2021.

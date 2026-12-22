@@ -39,7 +39,7 @@ Panel cookie precedence: `MIGADU_WEB_COOKIE`, `MIGADU_WEB_COOKIE_REF`, then the 
 ## Credential commands
 `migadu login [--email e] [--with-key | --ref r] [--no-keychain] [-d domain]` verifies the credentials with `GET /domains`
 and stores them (OS keychain via stdin, else `config.json` mode 0600). `migadu whoami` prints the email and the credential
-source without contacting Migadu, never the key. `migadu logout` removes the keychain entry and the config. None of them needs
+source without contacting [Migadu](https://www.migadu.com), never the key. `migadu logout` removes the keychain entry and the config. None of them needs
 credentials set beforehand.
 
 `migadu auth status` prints `authenticated`, `api` (`ok`, `email`, `credential_source`, `error`), `web_session` (`ok`,

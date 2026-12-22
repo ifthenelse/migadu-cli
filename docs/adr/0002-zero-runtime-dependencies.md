@@ -16,4 +16,4 @@ Use only the Node.js standard library: global `fetch`, `util.parseArgs`, `node:c
 - An HTTP library (axios, undici): `fetch` is built in.
 
 ## Consequences
-Smaller attack surface and a source small enough to audit. The panel parser is regex-based and may break when Migadu changes its markup; if that happens often, revisit with an ADR that supersedes this one.
+Smaller attack surface and a source small enough to audit. The panel parser is regex-based and may break when [Migadu](https://www.migadu.com) changes its markup; if that happens often, revisit with an ADR that supersedes this one.

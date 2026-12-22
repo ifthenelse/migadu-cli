@@ -6,6 +6,11 @@ User-visible and operationally material changes. Release notes with every commit
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-22
+### Changed
+- README: installation steps per operating system, most common method first, followed by usage examples; the download commands pick the latest release. The site follows the same order.
+- Documents link to Migadu where they first name it.
+
 ## [0.9.0] - 2026-12-22
 ### Added
 - `migadu auth status` checks the API key and the panel session without printing either; exit code 1 if the API key does not work.
@@ -74,7 +79,7 @@ User-visible and operationally material changes. Release notes with every commit
 
 ## [0.4.3] - 2026-11-28
 ### Added
-- Project site: interactive ASCII-art background (Migadu mail tokens, envelopes and an Alpine skyline that react to the pointer; still frame with reduced motion).
+- Project site: interactive ASCII-art background ([Migadu](https://www.migadu.com) mail tokens, envelopes and an Alpine skyline that react to the pointer; still frame with reduced motion).
 
 ## [0.4.2] - 2026-11-28
 ### Changed
