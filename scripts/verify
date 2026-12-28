@@ -17,8 +17,8 @@ fi
 
 if [ -f Cargo.toml ]; then
   run cargo fmt --check
-  run cargo clippy --all-targets -- -D warnings
-  run cargo test
+  run cargo clippy --quiet --all-targets -- -D warnings
+  run cargo test --quiet
 fi
 
 if [ -f pyproject.toml ] && command -v uv >/dev/null 2>&1; then

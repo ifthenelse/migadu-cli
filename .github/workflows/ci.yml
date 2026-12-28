@@ -4,12 +4,16 @@ on:
   push: { branches: [main] }
   pull_request:
 permissions: { contents: read }
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   # Branching policy: pull requests come from <type>/<short-description> branches (or tool-created ones).
   # GitHub rulesets cannot enforce branch names on personal repositories, so CI does.
   branch-name:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - env: { HEAD_REF: "${{ github.head_ref }}" }
         run: |
@@ -21,8 +25,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # All three platforms gate the pull request; the push to main is only a safety net against
+        # semantic conflicts, so it runs Linux alone (docs/adr/0007).
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","macos-latest","windows-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Rust toolchain (stable)
@@ -30,7 +37,9 @@ jobs:
       - run: bash scripts/verify
   # The oldest Rust the crate promises to build with (rust-version in Cargo.toml).
   msrv:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install 1.85 --profile minimal --no-self-update

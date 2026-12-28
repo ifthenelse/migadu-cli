@@ -36,7 +36,7 @@ Never commit a real cookie, API key or panel page. For a live check, use a throw
 values; `docs/web-panel.md` lists the forms.
 
 ## CI
-`ci.yml` runs `bash scripts/verify` on Ubuntu, macOS and Windows with stable Rust, plus a build on the oldest supported Rust (1.85). `security.yml` adds CodeQL,
+On pull requests, `ci.yml` runs `bash scripts/verify` on Ubuntu, macOS and Windows with stable Rust, plus a build on the oldest supported Rust (1.85); pushes to `main` verify on Ubuntu only (see `docs/adr/0007-lean-ci.md`). `security.yml` adds CodeQL,
 Gitleaks over the full history, dependency review on pull requests, and a "pentest" job: Semgrep (OWASP and secrets
 rule sets), a grep that fails if any source uses a shell, and a check that a fake API key never appears in error output.
 The required checks are `verify` on the 3 operating systems, `msrv`, `codeql`, `secrets` and `pentest`.
