@@ -4,9 +4,31 @@ on:
   pull_request:
   schedule: [{ cron: "17 4 * * 1" }]
 permissions: { contents: read }
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  codeql:
+  # CodeQL is the slowest job here. On a pull request it runs only if Rust sources or this file changed;
+  # if the check itself fails, CodeQL runs anyway.
+  changes:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { pull-requests: read }
+    outputs:
+      code: ${{ steps.f.outputs.code }}
+    steps:
+      - id: f
+        env: { GH_TOKEN: "${{ github.token }}", PR: "${{ github.event.pull_request.number }}" }
+        run: |
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, .previous_filename // empty')
+          if grep -qE '\.rs$|^\.github/workflows/security\.yml$' <<<"$files"; then code=true; else code=false; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+  codeql:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions: { contents: read, security-events: write }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -15,6 +37,7 @@ jobs:
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
   secrets:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
@@ -25,6 +48,7 @@ jobs:
   dependency-review:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions: { contents: read, pull-requests: write }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,6 +57,7 @@ jobs:
   # that credentials and shell metacharacters never reach a shell or get echoed.
   pentest:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Semgrep (OWASP + secrets rulesets)
@@ -43,6 +68,6 @@ jobs:
         run: "! grep -nE 'Command::new\\(\"(sh|bash|zsh|cmd|powershell|pwsh)\"|\"-c\"|\"/C\"' -r src"
       - name: Credentials never echoed on failure
         run: |
-          cargo build --release --locked
-          out=$(MIGADU_EMAIL=a@b.c MIGADU_API_KEY=SUPERSECRET123 MIGADU_DOMAIN=nope.invalid ./target/release/migadu mailboxes list 2>&1 || true)
+          cargo build --locked
+          out=$(MIGADU_EMAIL=a@b.c MIGADU_API_KEY=SUPERSECRET123 MIGADU_DOMAIN=nope.invalid ./target/debug/migadu mailboxes list 2>&1 || true)
           if echo "$out" | grep -q SUPERSECRET123; then echo "secret leaked"; exit 1; fi

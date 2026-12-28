@@ -6,6 +6,11 @@ User-visible and operationally material changes. Release notes with every commit
 
 ## [Unreleased]
 
+## [0.9.5] - 2026-12-28
+### Changed
+- CI: pushes to `main` verify on Linux only, superseded pull request runs are cancelled, CodeQL skips pull requests without Rust changes, every job has a timeout, and Dependabot groups its updates.
+- Shorter output from `scripts/verify`; CI guidance for agents moved out of `AGENTS.md` into `docs/agents/ci-efficiency.md`.
+
 ## [0.9.4] - 2026-12-22
 ### Fixed
 - Homebrew install and upgrade failed with `TypeError: Pathname.new requires a String`.

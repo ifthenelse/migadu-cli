@@ -6,7 +6,7 @@ publishing the project site.
 ## Environments and promotion path
 | Environment | Purpose | Promotion from | Approval |
 | --- | --- | --- | --- |
-| Pull request | CI on the merge result: `verify` on 3 OSes (stable Rust) plus an MSRV build, CodeQL, Gitleaks, Semgrep, dependency review | feature branch | the required checks green (`verify` on 3 OSes, `msrv`, `branch-name`, `codeql`, `secrets`, `pentest`), conversations resolved |
+| Pull request | CI on the merge result: `verify` on 3 OSes (stable Rust) plus an MSRV build, CodeQL (skipped if no Rust source changed), Gitleaks, Semgrep, dependency review | feature branch | the required checks green (`verify` on 3 OSes, `msrv`, `branch-name`, `codeql`, `secrets`, `pentest`), conversations resolved |
 | `main` | Always releasable | pull request | squash or rebase merge (linear history), no direct pushes, applies to admins |
 | GitHub Pages | Project site at `https://ifthenelse.github.io/migadu-cli/` | `main`, on demand | the maintainer runs the **Pages** workflow from the Actions tab (`pages.yml`) |
 | GitHub Release | Downloadable archives and checksums | `main`, on demand | the maintainer runs the **Release** workflow from the Actions tab (`release.yml`) |
